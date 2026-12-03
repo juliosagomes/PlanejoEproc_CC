@@ -73,4 +73,4 @@ Dúvidas e sugestões: julio.sa@tjmg.jus.br
 | Bloco promocional pequeno (obrigatório) | 440×280 | `loja/imagens/promo-pequeno-440x280.png` |
 | Bloco promocional grande (opcional) | 1400×560 | `loja/imagens/promo-grande-1400x560.png` |
 
-Ordem sugerida das capturas: fluxo, regra de ATP, checklist, painel da unidade, mapa descritivo.
+Ordem sugerida das capturas: fluxo, regra de ATP, checklist, painel da unidade, mapa descritivo. Todas usam o plano fictício `loja/exemplos/demo-vara-civel.json`, gerado por `node loja/exemplos/gerar-demo.mjs`.
