@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade do PlanejoEproc</title>
+<style>
+/* VOICE: formal, sóbrio, um documento que se lê de uma vez.
+   IDEA: a folha de política impressa, como um termo anexo a um ofício.
+   PICTURE: nenhum desenho; a tabela de permissões é a peça a achar com o olho.
+   COLOUR and TYPE: preto sobre branco, azul-petróleo só nos títulos; Source Serif 4 no texto, Source Sans 3 nos títulos.
+   LAYOUT: uma coluna de 680px, títulos que dizem o ponto, rodapé com o contato. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17191c,#e8e9eb);--sub:light-dark(#4b5058,#a9adb3);--line:light-dark(#dfe2e6,#2c3036);--head:light-dark(#0f4c5c,#7cc4d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+main{max-width:680px;margin:0 auto;padding:clamp(28px,6vw,72px) max(5vw,16px) 48px}
+h1,h2{font-family:"Source Sans 3",system-ui,sans-serif;color:var(--head);text-wrap:balance}
+h1{font-size:clamp(30px,5vw,40px);line-height:1.1;margin:0 0 8px;font-weight:700}
+h2{font-size:21px;line-height:1.25;margin:40px 0 10px;font-weight:650}
+.meta{color:var(--sub);font-size:15px;margin:0 0 32px;font-family:"Source Sans 3",system-ui,sans-serif}
+p{margin:0 0 14px}
+ul{margin:0 0 14px;padding-left:22px}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:15.5px;margin:6px 0 14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-family:"Source Sans 3",system-ui,sans-serif;font-weight:600;color:var(--sub);font-size:14px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;white-space:nowrap}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:15px;font-family:"Source Sans 3",system-ui,sans-serif}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;650;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Política de privacidade do PlanejoEproc</h1>
+<p class="meta">Vigente a partir da versão 0.16.0, de dezembro de 2026</p>
+
+<p>O PlanejoEproc é uma extensão do Google Chrome para planejar o fluxo de trabalho de unidades judiciárias que usam o Eproc. Ela é mantida por Júlio Henrique de Sá Gomes, servidor do TJMG, e não é produto oficial de nenhum tribunal.</p>
+
+<h2>Os dados ficam no seu computador</h2>
+<p>Tudo o que você cria na extensão (planos, catálogo da unidade, setores, painel, mapas, anotações e preferências de tela) fica guardado no armazenamento local do Chrome, no seu computador. A extensão não tem servidor, não envia esses dados a ninguém e não usa ferramenta de análise, publicidade ou rastreamento.</p>
+<p>Os dados só saem do navegador quando você usa "Salvar cópia" ou imprime um mapa. Nesses casos, o arquivo vai para onde você escolher.</p>
+
+<h2>A leitura do Eproc acontece só quando você pede</h2>
+<p>A extensão lê o Eproc apenas quando você clica em "Sincronizar com a unidade", na aba do Eproc em que você já está logado. Ela usa a sua própria sessão e não altera nada no Eproc. Ela lê:</p>
+<ul>
+<li>localizadores da unidade;</li>
+<li>preferências, grupos de preferências e ações preferenciais;</li>
+<li>modelos e textos padrão (nome e identificação, não o conteúdo);</li>
+<li>nomes das consultas salvas nas telas de relatório;</li>
+<li>regras de ATP cadastradas;</li>
+<li>o seu login e a sigla da unidade, que aparecem no cabeçalho do Eproc, para saber de qual unidade veio cada catálogo.</li>
+</ul>
+<p>A extensão não lê processos, partes, documentos de processos, senhas nem cookies.</p>
+
+<h2>Cada permissão tem um uso</h2>
+<table class="stack">
+<thead><tr><th>Permissão</th><th>Para que serve</th></tr></thead>
+<tbody>
+<tr><td>Armazenamento (<code>storage</code>, <code>unlimitedStorage</code>)</td><td>Guardar os planos no seu computador.</td></tr>
+<tr><td>Abas (<code>tabs</code>)</td><td>Achar a aba do Eproc quando você pede a sincronização e voltar para a aba do editor que já está aberta.</td></tr>
+<tr><td>Scripts (<code>scripting</code>) e endereços <code>*.jus.br/eproc…</code></td><td>Fazer a leitura descrita acima, só depois do seu clique.</td></tr>
+</tbody>
+</table>
+
+<h2>Para apagar os dados</h2>
+<p>A lista de planos, aberta pelo nome do plano no cabeçalho, tem "Apagar todos os planos". Remover a extensão do Chrome apaga tudo o que ela guardou.</p>
+
+<h2>Mudanças nesta política</h2>
+<p>Se uma versão futura passar a enviar dados a um servidor, por exemplo para o trabalho em equipe por lotação, esta política será atualizada antes. A nova versão vai dizer o que é enviado, para onde e por quê.</p>
+
+<footer>Contato: julio.sa@tjmg.jus.br</footer>
+</main>
+</body>
+</html>

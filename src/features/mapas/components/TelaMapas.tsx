@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { Icon } from '@/components/Icon';
 import { ItemMenu, MenuSuspenso } from '@/components/MenuSuspenso';
 import { useCanvasStore } from '@/features/canvas/store';
+import { LOTACAO_DISPONIVEL } from '@/infra/sync/config';
 import { cn } from '@/utils/cn';
 import { useMapasStore } from '../store';
 import { useCatalogoMencoes } from '../useCatalogoMencoes';
@@ -104,7 +105,8 @@ export function TelaMapas({ onVerNoFluxo, onIrParaFluxo }: Props) {
         </ul>
         <p className="mapas-lateral-pe">
           Os mapas ficam neste navegador, separados dos planos, e podem citar qualquer plano da
-          unidade. Eles ainda não vão no “Salvar cópia” nem no envio ao servidor.
+          unidade. Eles ainda não vão no “Salvar cópia”
+          {LOTACAO_DISPONIVEL ? ' nem no envio ao servidor' : ''}.
         </p>
       </aside>
       <section className="mapas-editor">
