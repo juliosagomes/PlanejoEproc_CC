@@ -1177,6 +1177,15 @@ body {
     color: var(--badge-texto);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
   }
+  /* Recurso anunciado e ainda desligado (decisoes.md#D-48). */
+  .selo-em-breve {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--badge-fundo);
+    color: var(--badge-texto);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
   .badge-count.complete {
     background: var(--ok-suave);
     color: var(--ok-texto);
