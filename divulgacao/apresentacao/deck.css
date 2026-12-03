@@ -1,0 +1,37 @@
+:root{--escuro:#12141A;--escuro-2:#1A1D25;--claro:#F4F5F7;--tinta:#14161C;--texto-escuro:#4A5262;--texto-claro:#B8BECB;--azul:#5B82F0;--azul-forte:#3D5FD0;--verde:#3FAE6A}
+section{padding:128px;font-family:'Inter',Arial,sans-serif;color:var(--claro);background:var(--escuro)}
+section.claro{background:var(--claro);color:var(--tinta)}
+section.destaque{background:var(--azul-forte);color:var(--claro)}
+h1{font-size:96px;line-height:1.05;font-weight:700;margin:0;letter-spacing:-0.02em}
+h2{font-size:60px;line-height:1.1;font-weight:700;margin:0;letter-spacing:-0.01em}
+h3{font-size:36px;line-height:1.2;font-weight:600;margin:0}
+p{font-size:28px;line-height:1.45;margin:0}
+.sub{font-size:36px;line-height:1.35;color:var(--texto-claro)}
+.miudo{font-size:24px;color:var(--texto-claro)}
+.claro .miudo,.claro .corpo{color:var(--texto-escuro)}
+.corpo{color:var(--texto-claro)}
+.destaque .corpo{color:#E6EBFA}
+.capa{display:flex;flex-direction:column;justify-content:center;gap:40px}
+.marca-linha{display:flex;align-items:center;gap:32px}
+.marca{width:120px;height:120px;border-radius:26px;background:var(--azul-forte);display:flex;align-items:center;justify-content:center}
+.tela{display:flex;gap:64px;align-items:center;height:100%}
+.tela .texto{width:540px;display:flex;flex-direction:column;gap:32px}
+.tela img{width:1060px;height:662px;object-fit:contain;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.claro .tela img{box-shadow:0 12px 40px rgba(20,22,28,.25)}
+.colunas{display:flex;gap:48px;margin-top:72px}
+.cartao{flex:1;background:var(--escuro-2);border-radius:16px;padding:40px;display:flex;flex-direction:column;gap:16px}
+.claro .cartao{background:#FFFFFF;border:2px solid #DCE0E7}
+.cartao h3{color:var(--claro)}
+.claro .cartao h3{color:var(--tinta)}
+.rotulo{font-size:24px;font-weight:600;color:var(--azul)}
+.claro .rotulo{color:var(--azul-forte)}
+.passos{display:flex;flex-direction:column;gap:36px;margin-top:64px}
+.passo{display:flex;gap:32px;align-items:baseline}
+.num{font-size:44px;font-weight:700;color:var(--azul);width:56px}
+.passo p{font-size:36px}
+.contato{font-size:44px;font-weight:600;color:var(--claro)}
+@keyframes subir{from{opacity:0;transform:translateY(24px)}}
+.tela img{animation:subir .6s ease-out .15s both}
+.cartao{animation:subir .5s ease-out both}
+.cartao:nth-child(2){animation-delay:.12s}
+.cartao:nth-child(3){animation-delay:.24s}

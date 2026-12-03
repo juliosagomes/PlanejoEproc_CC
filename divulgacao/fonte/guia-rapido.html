@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>PlanejoEproc: guia rápido</title>
+<!-- Gerar o PDF: chrome --headless=new --no-pdf-header-footer --print-to-pdf=../guia-rapido.pdf "file:///.../guia-rapido.html"
+     Troque o [LINK] antes de gerar. -->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@page{size:A4;margin:14mm 16mm}
+*{box-sizing:border-box}
+body{margin:0;font:10.5pt/1.45 Inter,'Segoe UI',sans-serif;color:#17191c}
+header{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:2px solid #3d5fd0;margin-bottom:12px}
+.marca{width:34px;height:34px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4f8fdc,#4a5fd0);color:#fff}
+h1{font-size:20pt;margin:0;letter-spacing:-.01em}
+.sub{color:#555b66;font-size:10pt}
+h2{font-size:12pt;margin:12px 0 4px;color:#2a47b0}
+h2 span{display:inline-block;width:20px;height:20px;border-radius:50%;background:#3d5fd0;color:#fff;font-size:10pt;text-align:center;line-height:20px;margin-right:6px}
+p,ol,ul{margin:0 0 5px}
+ol,ul{padding-left:20px}
+li{margin:1px 0}
+figure{margin:8px 0 4px}
+figure img{width:100%;height:92mm;object-fit:cover;object-position:left top;border:1px solid #d6d9de;border-radius:6px;display:block}
+figcaption{font-size:8.5pt;color:#666;margin-top:3px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+.nota{font-size:9.5pt;color:#444}
+footer{margin-top:10px;padding-top:8px;border-top:1px solid #d6d9de;font-size:9pt;color:#555;display:flex;justify-content:space-between}
+b{font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <span class="marca"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M7.92 7.92 16.08 16.08" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.92" cy="7.92" r="2.4" fill="currentColor"/><circle cx="16.08" cy="16.08" r="2.4" fill="currentColor"/></svg></span>
+  <div><h1>PlanejoEproc: guia rápido</h1><div class="sub">Planeje o fluxo da unidade antes de configurá-lo no Eproc</div></div>
+</header>
+
+<div class="duas">
+<div>
+<h2><span>1</span>Instalar</h2>
+<ol>
+<li>No Google Chrome, abra <b>[LINK]</b>.</li>
+<li>Clique em <b>Usar no Chrome</b> e em <b>Adicionar extensão</b>.</li>
+<li>No ícone de quebra-cabeça, à direita da barra de endereço, fixe o PlanejoEproc.</li>
+</ol>
+
+<h2><span>2</span>Abrir</h2>
+<p>Clique no ícone do PlanejoEproc e em <b>Abrir editor</b>. Na tela de entrada, escolha <b>Abrir modo local</b>. Na primeira vez, um tutorial de 8 telas mostra o básico.</p>
+
+<h2><span>3</span>Trazer a unidade do Eproc</h2>
+<ol>
+<li>Abra o Eproc em outra aba, faça login e escolha a unidade.</li>
+<li>No editor, use <b>Unidade → Sincronizar com a unidade</b>.</li>
+</ol>
+<p class="nota">Localizadores, preferências, modelos, textos padrão e regras de ATP passam a aparecer como sugestão nos campos. Nada é alterado no Eproc. Sem acesso ao Eproc, use <b>Unidade → Catálogo do órgão</b> e importe a planilha de localizadores que o Eproc exporta.</p>
+</div>
+<div>
+<h2><span>4</span>Desenhar o fluxo</h2>
+<ul>
+<li>Arraste <b>Novo localizador</b> para o quadro e escolha o nome.</li>
+<li>Ligue dois localizadores arrastando da alça lateral de um até o outro.</li>
+<li>Clique na seta e escolha o tipo: <b>ATP</b>, <b>Preferência</b> ou <b>Manual</b>.</li>
+<li>Em <b>Recursos atrelados</b>, clique em <b>Detalhar</b> para preencher a regra de ATP. O topo mostra a regra escrita em português.</li>
+</ul>
+
+<h2><span>5</span>Gerar o checklist</h2>
+<p>Clique em <b>Checklist</b>, no canto superior direito: a lista traz o que criar no Eproc. Marque cada item quando estiver feito.</p>
+
+<h2>Atalhos</h2>
+<ul>
+<li><b>Ctrl+K</b>: busca localizador, regra ou comando.</li>
+<li><b>Delete</b>: remove o que estiver selecionado.</li>
+<li><b>Plano → Salvar cópia deste plano</b>: guarda o plano num arquivo.</li>
+</ul>
+</div>
+</div>
+
+<figure>
+  <img src="../../loja/imagens/captura-1-fluxo.png" alt="Fluxo de exemplo no quadro do PlanejoEproc, com o painel do localizador aberto à direita">
+  <figcaption>Localizadores no quadro, ligados por regras de ATP (azul) e preferências (verde). À direita, as entradas e saídas do localizador selecionado.</figcaption>
+</figure>
+
+<footer><span>Os planos ficam só no seu navegador. Ferramenta independente, não oficial.</span><span>julio.sa@tjmg.jus.br</span></footer>
+</body>
+</html>
