@@ -48,6 +48,8 @@ export interface HeaderProps {
   onSalvarTodos: () => void;
   onCatalogoOrgao: () => void;
   onSincronizarUnidade: () => void;
+  /** Só existe no build com escrita (decisoes.md#D-49); ausente esconde o item. */
+  onCriarNaUnidade?: (() => void) | undefined;
   sincronizandoUnidade: boolean;
   /** Abre a tela geral dos setores da unidade (decisoes.md#D-26). */
   onSetores: () => void;
@@ -226,6 +228,7 @@ function MenuPlano(p: MenuPlanoProps) {
 interface MenuUnidadeProps {
   sincronizandoUnidade: boolean;
   onSincronizarUnidade: () => void;
+  onCriarNaUnidade?: (() => void) | undefined;
   onCatalogoOrgao: () => void;
   onSetores: () => void;
   onDescarte: () => void;
@@ -252,6 +255,14 @@ function MenuUnidade(p: MenuUnidadeProps) {
         disabled={p.sincronizandoUnidade}
         onSelect={p.onSincronizarUnidade}
       />
+      {p.onCriarNaUnidade && (
+        <ItemMenu
+          icone={<Icon.Plus />}
+          rotulo="Criar localizadores na unidade"
+          descricao="Cria no Eproc os localizadores do plano que ainda não existem, depois de você revisar a lista"
+          onSelect={p.onCriarNaUnidade}
+        />
+      )}
       <ItemMenu
         icone={<Icon.Library />}
         rotulo="Catálogo do órgão"
@@ -390,6 +401,7 @@ export function Header(props: HeaderProps) {
         <MenuUnidade
           sincronizandoUnidade={props.sincronizandoUnidade}
           onSincronizarUnidade={props.onSincronizarUnidade}
+          onCriarNaUnidade={props.onCriarNaUnidade}
           onCatalogoOrgao={props.onCatalogoOrgao}
           onSetores={props.onSetores}
           onDescarte={props.onDescarte}

@@ -11,6 +11,17 @@
  * ao pé da letra — não são curiosidades, são armadilhas verificadas no código.
  * ========================================================================== */
 
+import { ESCRITA_DISPONIVEL } from '@/infra/eproc/escrita';
+
+/**
+ * O que o tutorial promete sobre escrever no Eproc. No build da loja o app só lê,
+ * e a frase diz isso; no build com escrita (decisoes.md#D-49) ela conta a única
+ * exceção, para o tutorial não negar o que o menu oferece.
+ */
+const SOBRE_ESCREVER = ESCRITA_DISPONIVEL
+  ? 'A sincronização só lê. "Criar localizadores na unidade", no mesmo menu, é a única ação que grava no Eproc, e só depois de você revisar a lista e confirmar.'
+  : 'Ele só lê: nada é escrito no Eproc, nunca.';
+
 export interface Passo {
   /** 1..8, na ordem em que são apresentados. Também é a chave da ilustração. */
   id: number;
@@ -27,7 +38,7 @@ export const PASSOS: readonly Passo[] = [
     id: 1,
     titulo: 'Comece trazendo os localizadores da sua vara',
     paragrafos: [
-      '"Sincronizar com a unidade", no menu Unidade do cabeçalho, lê os localizadores, modelos e textos padrão direto do Eproc — na aba em que você já está logado. Ele só lê: nada é escrito no Eproc, nunca.',
+      `"Sincronizar com a unidade", no menu Unidade do cabeçalho, lê os localizadores, modelos e textos padrão direto do Eproc — na aba em que você já está logado. ${SOBRE_ESCREVER}`,
       'Se preferir não depender do Eproc aberto, "Catálogo do órgão", no mesmo menu, importa a mesma lista a partir do XLS exportado.',
     ],
     ilustrativo: true,

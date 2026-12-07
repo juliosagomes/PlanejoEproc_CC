@@ -34,8 +34,8 @@ export class SemAbaDoEprocError extends Error {
  * `allFrames: true` porque o Eproc usa frames e o menu nem sempre está no
  * principal; fica o primeiro resultado que trouxe alguma fonte.
  */
-export async function coletarDaUnidade(): Promise<ColetaUnidade> {
-  const tabId = await abaDoEproc();
+export async function coletarDaUnidade(tabEscolhida?: number): Promise<ColetaUnidade> {
+  const tabId = tabEscolhida ?? (await abaDoEproc());
 
   const resultados = await chrome.scripting.executeScript({
     target: { tabId, allFrames: true },
@@ -88,12 +88,16 @@ async function abaDoEproc(): Promise<number> {
  *
  * Só o frame principal: a listagem e os formulários são buscados por `fetch`,
  * e rodar em todos os frames repetiria tudo.
+ *
+ * `tabEscolhida` fixa a aba: depois de criar na unidade (D-49), a releitura vai
+ * à mesma aba onde se gravou, e não à primeira que o Chrome listar.
  */
 export async function coletarRegrasAtp(
   numeros: number[] | 'todas',
   aoProgredir?: (p: ProgressoRegrasAtp) => void,
+  tabEscolhida?: number,
 ): Promise<ColetaRegrasAtp> {
-  const tabId = await abaDoEproc();
+  const tabId = tabEscolhida ?? (await abaDoEproc());
   const relogio = aoProgredir
     ? setInterval(() => {
         void chrome.scripting

@@ -215,6 +215,13 @@ interface CanvasActions {
    */
   desenharRegras: (op: OperacoesDesenho) => void;
 
+  /**
+   * Marca como "já criado" os localizadores que "criar na unidade" acabou de
+   * criar (ou achou lá), de uma vez, num `set` só (decisoes.md#D-49). Só toca o
+   * que a prévia mostrou e a pessoa confirmou.
+   */
+  marcarLocalizadoresCriados: (nodeIds: readonly string[]) => void;
+
   // Seleção múltipla (Card 7)
   /** Apaga os nós e arestas selecionados, e as arestas que tocam nos nós. */
   deleteSelecao: () => void;
@@ -803,6 +810,16 @@ export const useCanvasStore = create<CanvasStore>()(
           grupos: reagruparSoltos(s.grupos, novosNos.map(retanguloDoNo)) as GrupoFlow[],
         };
       });
+    },
+
+    marcarLocalizadoresCriados: (nodeIds) => {
+      if (get().somenteLeitura || nodeIds.length === 0) return;
+      const alvo = new Set(nodeIds);
+      set((s) => ({
+        nodes: s.nodes.map((n) =>
+          alvo.has(n.id) && !n.data.ja_criado ? { ...n, data: { ...n.data, ja_criado: true } } : n,
+        ),
+      }));
     },
 
     criarGrupo: (nodeIds) => {

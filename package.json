@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "dev:ext": "vite build --watch",
+    "dev:ext:escrita": "vite build --watch --mode escrita",
     "build": "tsc -b && vite build",
+    "build:escrita": "tsc -b && vite build --mode escrita",
+    "verificar:loja": "node scripts/verificar-loja.mjs",
     "icons": "node scripts/gen-icons.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",

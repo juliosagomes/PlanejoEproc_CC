@@ -226,6 +226,33 @@ describe('toggles', () => {
     expect(useCanvasStore.getState().nodes[0]?.data.ja_criado).toBe(false);
   });
 
+  // "Criar na unidade" (D-49): marca o que foi criado, de uma vez, e só o que foi pedido.
+  it('marcarLocalizadoresCriados marca só os nós pedidos, num set só', () => {
+    const a = useCanvasStore.getState().createNode({ x: 0, y: 0 });
+    const b = useCanvasStore.getState().createNode({ x: 100, y: 0 });
+    const c = useCanvasStore.getState().createNode({ x: 200, y: 0 });
+    let mudancas = 0;
+    const cancelar = useCanvasStore.subscribe(() => {
+      mudancas += 1;
+    });
+    useCanvasStore.getState().marcarLocalizadoresCriados([a, c, 'inexistente']);
+    cancelar();
+
+    const ja = useCanvasStore.getState().nodes.map((n) => [n.id === a ? 'a' : n.id === b ? 'b' : 'c', n.data.ja_criado]);
+    expect(Object.fromEntries(ja)).toEqual({ a: true, b: false, c: true });
+    expect(mudancas).toBe(1);
+  });
+
+  it('marcarLocalizadoresCriados não faz nada em sessão de visualização nem com lista vazia', () => {
+    const a = useCanvasStore.getState().createNode({ x: 0, y: 0 });
+    useCanvasStore.getState().marcarLocalizadoresCriados([]);
+    expect(useCanvasStore.getState().nodes[0]?.data.ja_criado).toBe(false);
+
+    useCanvasStore.setState({ somenteLeitura: true });
+    useCanvasStore.getState().marcarLocalizadoresCriados([a]);
+    expect(useCanvasStore.getState().nodes[0]?.data.ja_criado).toBe(false);
+  });
+
   it('toggleSubitemCreated alterna apenas o subitem do índice indicado', () => {
     const a = useCanvasStore.getState().createNode({ x: 0, y: 0 });
     const b = useCanvasStore.getState().createNode({ x: 100, y: 0 });
