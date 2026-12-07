@@ -1,0 +1,37 @@
+<!--
+  acao=localizador_orgao_listar — o que cerca a tabela (a tabela está em
+  localizadorOrgaoListar.html). Levantado em 06/12/2026 (decisoes.md#D-49).
+  Anonimizado: hash, login, nome do usuário.
+
+  Fatos medidos que esta fixture trava:
+  - "Novo" é um <button type="button"> com onclick="location.href='…'", e NÃO um
+    <a href>: o coletor tem de ler a URL do onclick;
+  - a URL de "Novo" carrega acao, acao_origem, acao_retorno e hash;
+  - o form de filtro e paginação é #frmLocalizadorOrgaoLista (POST), com
+    txtSiglaDescricaoLocalizador (o filtro) e hdnInfraPaginaAtual;
+  - o filtro por sigla funciona sem recalcular hdnInfraHashCriterios;
+  - quem cadastra recebe 302 para esta listagem, com id_localizador e
+    id_localizador_orgao na URL. Esse id NÃO é o da linha da tabela.
+-->
+<div id="divInfraBarraLocalizacao">
+  <select id="selInfraUnidades" name="selInfraUnidades">
+    <option value="0000" selected="selected" title="2ª Vara de Teste - ULA 2ª V.FAM.SUC/GERENTE DE SECRETARIA">ULA 2ª V.FAM.SUC/GERENTE DE SECRETARIA</option>
+    <option value="0001" title="Vara Qualquer - XXX 1ª V.QUALQUER/USUÁRIO">XXX 1ª V.QUALQUER/USUÁRIO</option>
+  </select>
+  <a id="nav-profile" href="#">FULANO DE TAL (x0000000)</a>
+</div>
+<form id="frmLocalizadorOrgaoLista" method="post" action="controlador.php?acao=localizador_orgao_listar&amp;hash=0000">
+  <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1">
+  <select id="selIdOrgaoJuizo" name="selIdOrgaoJuizo"><option value="0000" selected="selected">Órgão</option></select>
+  <input type="text" id="txtSiglaDescricaoLocalizador" name="txtSiglaDescricaoLocalizador" value="">
+  <button type="button" id="btnNovo" name="btnNovo" value="Novo" onclick="location.href='controlador.php?acao=localizador_orgao_cadastrar&amp;acao_origem=localizador_orgao_listar&amp;acao_retorno=localizador_orgao_listar&amp;hash=0000';" class="infraButton"><span class="infraTeclaAtalho">N</span>ovo</button>
+  <button type="button" id="btnDesativar" name="btnDesativar" value="Desativar" class="infraButton"><span class="infraTeclaAtalho">D</span>esativar</button>
+  <input type="hidden" id="hdnInfraNroItens" name="hdnInfraNroItens" value="50">
+  <input type="hidden" id="hdnInfraItemId" name="hdnInfraItemId" value="">
+  <input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra">
+  <input type="hidden" id="hdnInfraCampoOrd" name="hdnInfraCampoOrd" value="SigLocalizador">
+  <input type="hidden" id="hdnInfraTipoOrd" name="hdnInfraTipoOrd" value="ASC">
+  <input type="hidden" id="hdnInfraPaginaAtual" name="hdnInfraPaginaAtual" value="0">
+  <input type="hidden" id="hdnInfraHashCriterios" name="hdnInfraHashCriterios" value="00000000000000000000000000000000">
+  <input type="hidden" id="hdnExcel" name="hdnExcel" value="0">
+</form>

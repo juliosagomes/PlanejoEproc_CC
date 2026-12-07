@@ -2339,6 +2339,125 @@ política de privacidade ao servidor e decidir quem paga e mantém o backend.
 
 ---
 
+## D-49 · Criar localizadores na unidade, atrás de uma chave de build
+
+> Pedido de 06/12/2026: "criar localizadores dentro da unidade, direto pela
+> extensão (um script inseriria) e, talvez, até regras de ATP e classificadores
+> de conteúdo". **Reabre** o item "Escrever no Eproc" do Roadmap FORA de escopo e
+> o "só leitura" do [D-16](#d-16--catálogo-lido-direto-da-unidade-no-eproc).
+
+**Decisão.** O app passa a **criar localizadores** na unidade do Eproc, em
+"Unidade → Criar localizadores na unidade" (e Ctrl+K, e o botão "Criar na unidade…"
+do checklist). O script injetado grava **direto**, mas só depois de: uma **prévia**
+(o que vai criar, o que já existe, o que está bloqueado e por quê), a
+**confirmação por clique** num botão que diz quantos e onde, e com **relatório por
+item** (criado, já existia, não criado, não confirmado) e **releitura da lista**
+para provar que o item está lá. Fase 1 só de localizadores; a regra de ATP e o
+classificador de conteúdo ficam para fases seguintes, e o contrato já nasce
+genérico (`ItemACriar.tipo`).
+
+**A escrita é uma chave de build, desligada na loja.** `ESCRITA_DISPONIVEL`
+(`infra/eproc/escrita.ts`) vem de `import.meta.env.VITE_ESCRITA`: `npm run
+build:escrita` liga (lê `.env.escrita`); `npm run build` — o da loja — não. É
+constante, e não função, para o Rollup apagar o ramo desligado e o `import()` do
+coletor com ele. `npm run verificar:loja` (e o CI) falha se o build da loja trouxer
+o coletor escritor, e `--com-escrita` confere o contrário. Por isso a ficha da
+loja, a política de privacidade e a divulgação, que dizem "só leitura", seguem
+verdadeiras **por construção**, não só porque a interface esconde o botão.
+
+**Fatos medidos na tela de cadastro** (eproc1g/TJMG, perfil ULA 2ª V.FAM.SUC /
+Gerente, 06/12/2026; fixtures `localizadorOrgaoNovo.html` e
+`localizadorOrgaoListarControles.html`):
+
+- O "Novo" da listagem é um `<button type="button">` com
+  `onclick="location.href='…'"`, e **não** um `<a href>`: a URL sai do `onclick`.
+  Leva `acao=localizador_orgao_cadastrar`, `acao_origem`, `acao_retorno` e `hash`. O
+  mesmo URL carrega duas vezes (o hash não é de uso único para ler o formulário).
+- O formulário é `#frmLocalizadorOrgaoCadastro`, POST urlencoded, com `hash` no
+  `action`. Campos: `txtNomeLocalizador` e `txtSigLocalizador` (`maxlength` 120,
+  **separados**), `selSinLocalizadorFixo` (S/N, padrão N), `txtDesLocalizador`
+  (opcional) e escondidos (`selSinLocalizadorSistema`, `hdnIdOrgao`,
+  `hdnIdUsuarioInclusao`, `hdnInclusao` etc.). O botão `sbmCadastrarLocalizadorOrgao`
+  ("Salvar") aparece duas vezes, com o mesmo nome.
+- `hdnIdLocalizador`, `hdnIdLocalizadorOrgao` e `hdnInclusao` **mudam a cada
+  carregamento**, e o id pré-gerado **não** é o id final. Por isso o formulário é
+  buscado de novo para cada item.
+- A página valida no cliente: nome e sigla obrigatórios, **sem apóstrofo**.
+- A página é **windows-1252**. O envio nativo grava `ção` como byte e `📝` como
+  `&#128221;`; voltou idêntico na listagem. `URLSearchParams` mandaria UTF-8 e o Eproc
+  leria `Ã§Ã£o`, então o coletor codifica à mão (`infra/eproc/codificacaoEproc.ts`).
+  O `maxlength` vale **depois** de codificado: o emoji conta nove.
+- **Sucesso:** o POST responde **302** para a listagem, com `id_localizador` e
+  `id_localizador_orgao` na URL. Esse id **não** é o da linha da tabela nem o do
+  `<select>`: o `eprocId` continua vindo da sincronização.
+- A listagem filtra por sigla (`txtSiglaDescricaoLocalizador`) sem recalcular
+  `hdnInfraHashCriterios`, mas o filtro depende de acento e emoji chegarem certos;
+  a conferência usa a **lista inteira**, que não depende disso (o ensaio
+  leu 449 siglas distintas, paginando).
+- Há "Desativar Localizador Órgão" por linha: um item criado por engano se desfaz
+  **pelo Eproc**, não pelo app. Desativado, some da listagem.
+- Duplicata e mensagem de recusa **não foram medidas**: o coletor evita a duplicata
+  (confere por nome antes de enviar) e lê a mensagem de `#divInfraMsg`/`.infraMsg`,
+  que é palpite até o primeiro caso real.
+
+**Por que.**
+
+- O checklist já diz o que falta cadastrar, mas cadastrar à mão, item a item, é o
+  gargalo. O D-47 mostrou que "prévia mais clique" é o molde que o usuário aceita
+  para o app mexer no que importa.
+- O usuário decidiu reabrir o "só leitura" e pediu gravar direto, com prévia.
+
+**Como o coletor escritor se protege** (`extension/coletor/criarLocalizadores.ts`,
+quarta regra do coletor no `CLAUDE.md`):
+
+1. Confere antes de gravar: host liberado (`HOSTS_COM_ESCRITA`, só o eproc1g), tela
+   de localizadores, e **unidade e perfil iguais aos do ensaio** — lidos da listagem
+   que o servidor acabou de devolver, não da página aberta. Divergência: zero POSTs.
+2. Nunca monta URL; segue o botão "Novo".
+3. Um formulário novo por item.
+4. **Nunca repete um POST.** Erro de rede ao enviar vira `naoConfirmado`, e a
+   releitura final decide.
+5. Confirma lendo: o 302 prova que o Eproc aceitou, e a lista inteira, que o item está lá.
+6. Para quando não é mais seguro: sessão expirada, perfil sem "Novo", unidade
+   trocada, tela inesperada, 3 falhas seguidas, teto de 50 itens, ou "Parar".
+7. Um frame só (`allFrames` repetiria a escrita) e sem `setTimeout` para ritmo: a
+   aba em segundo plano estrangula timers, e o `await` do `fetch` já espaça.
+
+Os itens ficam identificados pela **posição** no lote, não pela `chave`: dois itens
+com a mesma chave não podem se confundir. Cópias do mesmo localizador no plano
+(`gemeos.ts`) viram **um** item, e todos os nós são marcados.
+
+**O app só grava no plano o que a prévia mostrou e a pessoa confirmou**
+(`marcarLocalizadoresCriados`, um `set`, como o `desenharRegras` do D-47): `ja_criado`
+dos criados agora e dos que já existiam. Depois relê a unidade, **na mesma aba**
+(`tabId` fixado), para trazer o `eprocId`. O D-17 continua valendo: o service
+worker não escreve nada.
+
+**Custo assumido.**
+
+- O app passa a agir como o usuário na produção do tribunal. Não há transação nem
+  desfazer pelo app: a prévia é a rede de proteção, e desativar é com o Eproc.
+- Depende do DOM e do hash do Eproc. Se o formulário mudar, o ensaio recusa
+  (`formularioOk`), em vez de gravar errado.
+- Só o eproc1g do TJMG foi levantado. Os outros hosts do manifest ficam recusados.
+- O build com escrita e o da loja saem na mesma pasta (`dist-ext`), para o ID da
+  extensão não mudar; só o `verificar:loja` os distingue.
+
+**Fora desta decisão.** Regra de ATP: precisa do `eprocId` dos localizadores (a Fase 1
+o traz pela releitura), de um serializador do `hdnATP_n` (hoje só há leitor) e de
+criar **desativada**, se o formulário permitir, porque regra ativa move processos de
+verdade. Classificador de conteúdo: hoje é só um filtro de texto livre da ATP; falta
+achar a tela, coletá-lo na sincronização e decidir onde o plano o guarda (**D-50**).
+
+**O que precisaria mudar para evoluir.** Ligar a chave na loja é uma versão nova
+(0.17.0) com os textos reescritos: `loja/ficha.md`, a finalidade única e a
+justificativa de `scripting` e dos hosts em `loja/privacidade-e-permissoes.md`, a
+política de privacidade (`.md`, `.html` e a cópia pública), o resumo do manifest, e
+`divulgacao/` (e-mail, perguntas frequentes, WhatsApp/Teams, guia rápido em `.md`,
+`.html` e `.pdf`, slides e `deck.json`). Antes disso, vale perguntar se o TJMG pede
+ciência institucional para distribuir um build que grava no Eproc.
+
+---
 
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.

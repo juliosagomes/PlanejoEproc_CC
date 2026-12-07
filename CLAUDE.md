@@ -120,6 +120,24 @@ existem em nenhum outro arquivo do projeto:
   (qual tabela pegar) é decidido **dentro** da página, para que dado alheio —
   como a tabela de servidores de um grupo — nunca saia de lá.
 
+**Quarta regra: o coletor escritor (`extension/coletor/criarLocalizadores.ts`,
+decisoes.md#D-49).** É o único código que **grava** no Eproc, e vale tudo o que
+vale para os outros coletores, mais:
+
+- **Só existe no build com escrita.** `ESCRITA_DISPONIVEL` (`infra/eproc/escrita.ts`)
+  é uma **constante** trocada na compilação, e o coletor só é alcançado por
+  `import()` dentro dos ramos que ela liga (`App.tsx`, `features/criacao/store.ts`).
+  Função no lugar da constante faria o Rollup levá-lo para a loja. Rodou
+  `npm run build`? Rode `npm run verificar:loja`.
+- **Confere antes de gravar e a cada item:** host liberado, tela de localizadores,
+  formulário com a forma levantada, e unidade e perfil **iguais aos do ensaio**,
+  lidos da página que o servidor acabou de devolver. Divergência: zero POSTs.
+- **Nunca repete um POST** e nunca assume sucesso: o 302 com `id_localizador` prova
+  que o Eproc aceitou, e a releitura da lista inteira prova que o item está lá.
+- **Um frame só** (nunca `allFrames`) e itens identificados pela **posição** no lote.
+- **Grava no plano só o que a prévia mostrou e a pessoa confirmou**, num `set` só.
+  O service worker continua sem escrever nada (D-17).
+
 **Por feature:** cada pasta tem seus próprios componentes, store local (se houver), tipos locais e testes. **Não** crie pasta `components/` global gigante (exceto para os 3-4 componentes verdadeiramente genéricos).
 
 ## Padrões de código
@@ -192,6 +210,11 @@ existem em nenhum outro arquivo do projeto:
 - **Nº da regra** — o número que o Eproc dá à regra de ATP ("Regra 182"). O
   recurso o guarda em `Subitem.eprocAtp`, e é por ele que o app sincroniza só
   aquela regra e confere o detalhe (decisoes.md#D-46).
+- **Criar na unidade** — a ação que cadastra no Eproc os localizadores do plano
+  que ainda não existem lá. Tem **prévia** (o que cria, o que já existe, o que está
+  bloqueado), **confirmação por clique** e **relatório por item**. Só existe no
+  build com escrita (decisoes.md#D-49). Não confundir com "Sincronizar com a
+  unidade", que só lê.
 - **Origem pelo filtro** — regra de origem "Nenhum" desenhada a partir do
   localizador do filtro "Que Contenha" (decisoes.md#D-47).
 - **Conjunto** — atalho para selecionar e ler eventos, tipos de petição ou
@@ -237,7 +260,10 @@ Os JSONs originais ficam em `./listas_json/` na raiz. Vão para `src/data/` **s�
 1. Marcação granular de campos.
 2. ~~Catálogo da unidade~~ e ~~Integração com Eproc real~~ — **entraram** em
    agosto/2026 (decisoes.md#D-16). O que continua fora deste tema:
-   - **Escrever no Eproc.** A coleta é só leitura, e assim fica.
+   - ~~**Escrever no Eproc.**~~ — **entrou** em dezembro/2026, **só para criar
+     localizadores** e **atrás de uma chave de build**, desligada na loja
+     (decisoes.md#D-49). A coleta continua só leitura. Regra de ATP e classificador
+     de conteúdo ainda **não** escrevem: cada um pede levantamento próprio.
    - **Detalhe interno da preferência** (evento, localizador destino): exige
      avaliar `arrCamposPersonalizados` no MAIN world, ou seja `eval` — proibido
      pelo critério de "pronto" nº 7.
@@ -425,6 +451,14 @@ opcionais, como no D-23:
 - Desenhar a partir da regra (D-47), da demo 11, em `features/canvas/regras/`:
   o planejamento é puro (`desenharRegra.ts`), a prévia desenha peças tracejadas
   fora da store, e só `desenharRegras` grava. Segue o D-42 ("A E B" sem leque).
+- Criar localizadores na unidade (D-49), em `features/criacao/`: o planejamento é
+  puro (`planejar.ts`: criar, já existe, marcado sem existir, bloqueado), o store
+  faz **ensaio → prévia → gravar → releitura**, e o modal é carregado sob demanda
+  (`React.lazy`) só no build com escrita. `domain/localizadores.ts`
+  (`ehLocalizadorACriar`) é a regra de "o que falta criar", **a mesma do
+  checklist**. Ponte própria em `extension/criacao.ts`, fora de `unidade.ts`, para
+  o build da loja não a levar. `coletarDaUnidade`/`coletarRegrasAtp` aceitam
+  `tabId`, para a releitura ir à mesma aba onde se gravou.
 - Cabeçalho enxuto (D-36): o nome do plano ativo **é** o seletor (duplo
   clique ou F2 renomeia), as ações moram nos menus **Plano** e **Unidade**
   (`components/MenuSuspenso.tsx`) e o progresso usa a conta do checklist.

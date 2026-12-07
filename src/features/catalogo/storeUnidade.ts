@@ -43,7 +43,7 @@ interface UnidadeActions {
    * `detalheAtp` abre o formulário de cada regra de ATP, o que leva minutos.
    * Sem ele vem só a lista, e o detalhe lido antes é mantido (D-46).
    */
-  sincronizar: (opcoes?: { detalheAtp?: boolean }) => Promise<void>;
+  sincronizar: (opcoes?: { detalheAtp?: boolean; tabId?: number }) => Promise<void>;
   /** Traz só uma regra de ATP, com o detalhe, e a grava no catálogo (D-46). */
   sincronizarRegraAtp: (numero: number) => Promise<ResultadoRegraAtp>;
   resetMensagens: () => void;
@@ -69,13 +69,15 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
       // Import tardio: `@/extension/unidade` toca `chrome.*`, e carregá-lo no
       // topo faria o `npm run dev` (e os testes) puxarem a ponte sem necessidade.
       const { coletarDaUnidade, coletarRegrasAtp } = await import('@/extension/unidade');
-      const coleta = await coletarDaUnidade();
+      const coleta = await coletarDaUnidade(opcoes?.tabId);
       if (!coleta.erro) {
         // As regras vêm numa injeção à parte. Se ela falha, a fonte fica
         // marcada e o catálogo anterior cobre a falta (comReserva).
         try {
-          const atp = await coletarRegrasAtp(opcoes?.detalheAtp ? 'todas' : [], (p) =>
-            set({ progressoAtp: p }),
+          const atp = await coletarRegrasAtp(
+            opcoes?.detalheAtp ? 'todas' : [],
+            (p) => set({ progressoAtp: p }),
+            opcoes?.tabId,
           );
           coleta.fontes.regrasAtp = atp.lista;
           coleta.detalhesAtp = atp.detalhes;

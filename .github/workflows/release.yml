@@ -49,6 +49,11 @@ jobs:
             exit 1
           fi
 
+      # A ficha e a política da loja prometem "só leitura". O build da loja não
+      # pode levar o coletor que grava no Eproc (decisoes.md#D-49).
+      - name: Verificar que o build da loja não escreve no Eproc
+        run: npm run verificar:loja
+
       - name: Compute version and zip
         id: pack
         run: |

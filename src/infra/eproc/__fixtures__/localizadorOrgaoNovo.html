@@ -1,0 +1,60 @@
+<!--
+  acao=localizador_orgao_cadastrar — "Novo Localizador do Órgão"
+  Levantada em 06/12/2026 no eproc1g do TJMG, perfil ULA 2ª V.FAM.SUC / Gerente
+  (decisoes.md#D-49). Recorte do <form id="frmLocalizadorOrgaoCadastro">: os
+  controles reais, na ordem e com os atributos que importam, sem a moldura da
+  página. Anonimizado: o hash do action, os ids pré-gerados (30 dígitos), o id do
+  órgão, o login em hdnIdUsuarioInclusao e a data.
+
+  Fatos medidos que esta fixture trava:
+  - o action TEM hash, e o mesmo URL de "Novo" pode ser carregado duas vezes;
+  - hdnIdLocalizador e hdnIdLocalizadorOrgao mudam a cada carregamento e NÃO são
+    o id final: o servidor atribui outro, que chega no redirecionamento;
+  - hdnInclusao é a data/hora do carregamento;
+  - "Salvar" aparece duas vezes (barra de cima e de baixo), com o mesmo name;
+  - a página valida no cliente: nome e sigla obrigatórios, e nenhum dos dois
+    pode ter apóstrofo (validarCadastro);
+  - a página é windows-1252: acento vai como byte, emoji como &#N;.
+-->
+<form id="frmLocalizadorOrgaoCadastro" method="post" onsubmit="return OnSubmitForm();" action="controlador.php?acao=localizador_orgao_cadastrar&amp;acao_origem=localizador_orgao_cadastrar&amp;hash=0000">
+  <div class="eproc-barra-superior-flutuante mb-2">
+    <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1">
+    <div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+      <button type="submit" accesskey="S" name="sbmCadastrarLocalizadorOrgao" value="Salvar" class="infraButton"><span class="infraTeclaAtalho">S</span>alvar</button>
+      <button type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>
+    </div>
+  </div>
+  <div id="divInfraAreaDados">
+    <div class="form-group">
+      <label for="txtNomeLocalizador" class="infraLabelObrigatorio">Nome do Localizador:</label>
+      <input type="text" id="txtNomeLocalizador" name="txtNomeLocalizador" class="infraText" maxlength="120" value="">
+    </div>
+    <div class="form-group">
+      <label for="txtSigLocalizador" class="infraLabelObrigatorio">Sigla do Localizador:</label>
+      <input type="text" id="txtSigLocalizador" name="txtSigLocalizador" class="infraText" maxlength="120" value="">
+    </div>
+    <div class="form-group">
+      <label for="selSinLocalizadorFixo" class="infraLabelOpcional">Localizador Fixo:</label>
+      <select id="selSinLocalizadorFixo" name="selSinLocalizadorFixo" class="infraSelect">
+        <option value="S">SIM</option>
+        <option value="N" selected="selected">NÃO</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="txtDesLocalizador" class="infraLabelOpcional">Descrição do Localizador: (opcional)</label>
+      <textarea id="txtDesLocalizador" name="txtDesLocalizador" class="infraTextarea" rows="4"></textarea>
+    </div>
+    <input type="hidden" id="selSinLocalizadorSistema" name="selSinLocalizadorSistema" value="N">
+    <input type="hidden" id="hdnIdLocalizador" name="hdnIdLocalizador" value="000000000000000000000000000001">
+    <input type="hidden" id="hdnIdLocalizadorOrgao" name="hdnIdLocalizadorOrgao" value="000000000000000000000000000002">
+    <input type="hidden" id="hdnIdOrgao" name="hdnIdOrgao" value="0000">
+    <input type="hidden" id="hdnIdUsuarioInclusao" name="hdnIdUsuarioInclusao" value="x0000000">
+    <input type="hidden" id="hdnInclusao" name="hdnInclusao" value="01/01/2026 00:00:00">
+    <input type="hidden" id="hdnDesativacao" name="hdnDesativacao" value="">
+    <input type="hidden" id="hdnIdUsuarioDesativacao" name="hdnIdUsuarioDesativacao" value="">
+  </div>
+  <div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+    <button type="submit" accesskey="S" name="sbmCadastrarLocalizadorOrgao" value="Salvar" class="infraButton"><span class="infraTeclaAtalho">S</span>alvar</button>
+    <button type="button" accesskey="V" name="btnVoltar" value="Voltar" class="infraButton"><span class="infraTeclaAtalho">V</span>oltar</button>
+  </div>
+</form>

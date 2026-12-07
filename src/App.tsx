@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from 'reactflow';
 
 import { somenteVisualizacao } from '@/domain';
@@ -43,6 +43,8 @@ import { useSyncStore } from '@/features/sync/store';
 import { useTemaStore } from '@/features/tema/store';
 import { TutorialModal } from '@/features/tutorial/components/TutorialModal';
 import { deveAbrirNaPrimeiraVez, podeAbrirAgora } from '@/features/tutorial/abertura';
+import { ESCRITA_DISPONIVEL } from '@/infra/eproc/escrita';
+import { ehExtensao } from '@/infra/plataforma';
 import {
   PLANO_BUNDLE_VERSION,
   PlanoBundleSchema,
@@ -66,6 +68,19 @@ import {
   marcarTutorialVisto,
 } from '@/infra/storage/tutorial';
 import { downloadJson, hojeIso, safeFileName } from '@/utils/download';
+
+/**
+ * "Criar localizadores na unidade" (decisoes.md#D-49). A constante é trocada na
+ * compilação: com a escrita desligada (o build da loja) o ramo vira `null` e o
+ * `import()` some do bundle, levando junto o coletor que grava no Eproc.
+ */
+const CriarNaUnidadeModal = ESCRITA_DISPONIVEL
+  ? lazy(() =>
+      import('@/features/criacao/components/CriarNaUnidadeModal').then((m) => ({
+        default: m.CriarNaUnidadeModal,
+      })),
+    )
+  : null;
 
 /**
  * Composição principal do app — Header + Sidebar + canvas + painel direito
@@ -113,6 +128,7 @@ function Editor() {
   const [showSetores, setShowSetores] = useState(false);
   const [showDescarte, setShowDescarte] = useState(false);
   const [showSincronizar, setShowSincronizar] = useState(false);
+  const [showCriar, setShowCriar] = useState(false);
   // Barra lateral fica visível por padrão; a marca do cabeçalho alterna. Só
   // estado de tela: quem trabalha em monitor apertado esconde e segue.
   const [sidebarVisivel, setSidebarVisivel] = useState(true);
@@ -542,6 +558,13 @@ function Editor() {
     useRegrasQuadroStore.getState().alternarPainel(true);
   };
 
+  // Criar na unidade (D-49) só existe no build com escrita, na extensão, e fora
+  // da sessão de visualização: sem uma dessas, nenhum ponto de entrada aparece.
+  const abrirCriar =
+    CriarNaUnidadeModal !== null && !somenteLeitura && ehExtensao()
+      ? () => setShowCriar(true)
+      : undefined;
+
   // Os mesmos rótulos dos menus do cabeçalho: quem acha um comando na busca
   // tem de reconhecê-lo no menu depois (decisoes.md#D-43).
   const tema = useTemaStore((s) => s.tema);
@@ -554,6 +577,16 @@ function Editor() {
       icone: <Icon.Sincronizar />,
       executar: () => setShowSincronizar(true),
     },
+    ...(abrirCriar
+      ? [
+          {
+            id: 'criar-na-unidade',
+            rotulo: 'Criar localizadores na unidade',
+            icone: <Icon.Plus />,
+            executar: abrirCriar,
+          },
+        ]
+      : []),
     { id: 'salvar-copia', rotulo: 'Salvar cópia deste plano', icone: <Icon.Download />, executar: onSalvarCopiaAtivo },
     ...(somenteLeitura ? [] : [{ id: 'novo-plano', rotulo: 'Novo plano', icone: <Icon.File />, executar: onNovo }]),
     { id: 'setores', rotulo: 'Setores', icone: <Icon.Etiqueta />, executar: () => setShowSetores(true) },
@@ -611,6 +644,7 @@ function Editor() {
         onRegrasAtp={abrirRegrasAtp}
         onCatalogoOrgao={() => setShowCatalogoOrgao(true)}
         onSincronizarUnidade={() => setShowSincronizar(true)}
+        onCriarNaUnidade={abrirCriar}
         sincronizandoUnidade={sincronizandoUnidade}
         onChecklist={() => setShowChecklist(true)}
         onVerTutorial={() => setTutorialManual(true)}
@@ -680,7 +714,23 @@ function Editor() {
       />
       <DialogoSincronizarUnidade open={showSincronizar} onClose={() => setShowSincronizar(false)} />
       <SincronizacaoUnidadeModal onFechar={resetMensagensUnidade} />
-      <ChecklistModal open={showChecklist} onClose={() => setShowChecklist(false)} />
+      <ChecklistModal
+        open={showChecklist}
+        onClose={() => setShowChecklist(false)}
+        onCriarNaUnidade={
+          abrirCriar
+            ? () => {
+                setShowChecklist(false);
+                abrirCriar();
+              }
+            : undefined
+        }
+      />
+      {CriarNaUnidadeModal && showCriar && (
+        <Suspense fallback={null}>
+          <CriarNaUnidadeModal onClose={() => setShowCriar(false)} />
+        </Suspense>
+      )}
       <DialogoGerarMapa onGerado={() => setTela('mapas')} />
       <SetoresModal open={showSetores} onClose={() => setShowSetores(false)} />
       <DescarteModal open={showDescarte} onClose={() => setShowDescarte(false)} />
