@@ -232,6 +232,19 @@
           "setor-secretaria"
         ]
       }
+    },
+    {
+      "id": "atalho-e1",
+      "position": {
+        "x": 1180,
+        "y": 620
+      },
+      "data": {
+        "nome": "",
+        "ja_criado": false,
+        "flags": [],
+        "atalhoPara": "e1"
+      }
     }
   ],
   "edges": [
@@ -490,6 +503,20 @@
           }
         ]
       }
+    },
+    {
+      "id": "e-d1-atalho-e1",
+      "source": "d1",
+      "target": "atalho-e1",
+      "data": {
+        "kind": "manual",
+        "resumo": "Saneamento: especificar provas",
+        "observacao": "",
+        "subitems": [],
+        "dobra": {
+          "desvioY": 38
+        }
+      }
     }
   ],
   "grupos": [
@@ -501,8 +528,8 @@
         "x": 0,
         "y": 0
       },
-      "largura": 680,
-      "altura": 230,
+      "largura": 672,
+      "altura": 260,
       "membros": [
         "a1",
         "a2",
@@ -517,8 +544,8 @@
         "x": 760,
         "y": 0
       },
-      "largura": 680,
-      "altura": 230,
+      "largura": 665,
+      "altura": 247,
       "membros": [
         "b1",
         "b2",
