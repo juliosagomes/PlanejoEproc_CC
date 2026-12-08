@@ -1,6 +1,7 @@
 import { inicializarPlataforma, flushPlataforma } from '@/infra/plataforma';
 import { setEscopo } from '@/infra/storage';
 import { SyncError } from '@/infra/sync/client';
+import { LOTACAO_DISPONIVEL } from '@/infra/sync/config';
 import { findLotacao } from '@/infra/sync/lotacoes';
 import { houveMudanca, verificar, type ResumoSincronizacao } from '@/infra/sync/operacoes';
 import {
@@ -58,6 +59,9 @@ function log(...args: unknown[]): void {
  * ========================================================================== */
 
 async function reprogramarAlarme(): Promise<void> {
+  // Sem lotação o manifest não pede `alarms`, e `chrome.alarms` é undefined
+  // (decisoes.md#D-48).
+  if (!LOTACAO_DISPONIVEL) return;
   await chrome.alarms.clear(ALARME_LEGADO);
   await chrome.alarms.clear(ALARME);
   const { intervaloMin } = getPrefs();
@@ -97,6 +101,7 @@ function notificar(nomeLotacao: string, resumo: ResumoSincronizacao): void {
 async function verificarDeFundo(
   origem: 'alarme' | 'popup',
 ): Promise<RespostaAcao> {
+  if (!LOTACAO_DISPONIVEL) return { ok: true };
   if (verificando) return { ok: false, erro: 'Verificação já em andamento.' };
   verificando = true;
   try {
@@ -189,16 +194,20 @@ chrome.runtime.onStartup.addListener(() => {
   void inicializarPlataforma().then(reprogramarAlarme);
 });
 
-chrome.alarms.onAlarm.addListener((alarme) => {
-  if (alarme.name !== ALARME) return;
-  void verificarDeFundo('alarme');
-});
+// Registrados só com lotação: sem as permissões, as duas APIs não existem e o
+// worker morreria aqui, antes de chegar ao `onMessage` do popup.
+if (LOTACAO_DISPONIVEL) {
+  chrome.alarms.onAlarm.addListener((alarme) => {
+    if (alarme.name !== ALARME) return;
+    void verificarDeFundo('alarme');
+  });
 
-chrome.notifications.onClicked.addListener((id) => {
-  if (id !== NOTIFICACAO) return;
-  chrome.notifications.clear(id);
-  void abrirEditor();
-});
+  chrome.notifications.onClicked.addListener((id) => {
+    if (id !== NOTIFICACAO) return;
+    chrome.notifications.clear(id);
+    void abrirEditor();
+  });
+}
 
 /**
  * `onMessage` precisa devolver `true` para manter o canal aberto enquanto a

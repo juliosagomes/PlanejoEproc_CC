@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import type { Sessao } from '@/domain';
+import { LOTACAO_DISPONIVEL } from '@/infra/sync/config';
 import { CodigosAcessoModal } from './CodigosAcessoModal';
 import { SeloPermissao } from './SeloPermissao';
 
@@ -112,7 +113,7 @@ export function SessaoBadge({ sessao, onTrocar }: SessaoBadgeProps) {
               onTrocar();
             }}
           >
-            <Icon.Logout /> Trocar de lotação
+            <Icon.Logout /> {LOTACAO_DISPONIVEL ? 'Trocar de lotação' : 'Voltar à tela de entrada'}
           </button>
         </div>
       )}

@@ -2297,6 +2297,48 @@ previa a nota de 04/10.
 
 ---
 
+## D-48 · Primeira versão da loja só com o modo local
+
+**Decisão.** A versão 0.16.0, que vai para a Chrome Web Store, traz só o modo
+local. "Entrar com código de lotação" e "Criar nova lotação" aparecem na tela
+de entrada, desligados e com o selo "Em breve". Tudo depende de uma chave,
+`LOTACAO_DISPONIVEL` em `infra/sync/config.ts`.
+
+**Por que.**
+- O backend da lotação (Apps Script, D-8) protege o acesso com códigos que não
+  podem ser revogados e funciona como "Qualquer pessoa". Funciona no piloto, mas
+  levar isso para um público aberto exige outra conversa: política de
+  privacidade com servidor de terceiros, limite de uso e suporte.
+- Cada permissão do manifest passa pela revisão da Google. Sem lotação saem
+  `script.google.com`, `script.googleusercontent.com`, `alarms` e
+  `notifications`. Ficam `storage`, `unlimitedStorage`, `tabs`, `scripting` e
+  os hosts do Eproc, e cada uma tem justificativa em `loja/privacidade-e-permissoes.md`.
+- Anunciar o recurso como "Em breve" em vez de escondê-lo diz ao usuário para
+  onde a ferramenta vai, sem prometer uma data.
+
+**Como a chave age.**
+- `manifest.config.ts`: as permissões e os hosts da lotação saem do manifest.
+- `SYNC_API_URL` fica vazia, então o cliente responde "não configurada" e a URL
+  nem entra no bundle.
+- Tela de entrada: o modo local sobe e vira o botão principal. A lista
+  "Lotações usadas neste navegador" fica escondida.
+- O popup só abre o editor. O service worker não registra alarme nem ouvinte de
+  notificação: sem a permissão, `chrome.alarms` não existe, e o worker morreria
+  antes de atender o popup.
+- O código da lotação continua todo lá e testado. O store não ganhou trava,
+  porque a interface e a URL vazia já bastam.
+
+**`key` fora do zip da loja.** A loja recusa o campo num item novo. A chave
+pública que ela gera vai para `CHAVE_PUBLICA` só nos builds de
+desenvolvimento, para que tenham o mesmo ID da versão publicada.
+
+**O que precisaria mudar para evoluir.** Trocar a chave para `true` e publicar
+uma versão nova, que passa por nova revisão por causa das permissões que
+voltam. Antes disso: rever o D-8 (códigos revogáveis, talvez login), estender a
+política de privacidade ao servidor e decidir quem paga e mantém o backend.
+
+---
+
 
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.

@@ -260,8 +260,13 @@ Os JSONs originais ficam em `./listas_json/` na raiz. Vão para `src/data/` **s�
 4. ~~Publicação na Chrome Web Store~~ — **entrou** em agosto/2026. O alvo agora
    é a **loja pública**. O que isso muda no dia a dia: `manifest.config.ts` é
    material de revisão da Google (cada `permission` precisa de justificativa
-   defensável), a `CHAVE_PUBLICA` deixa de ser opcional, e mudança de
-   comportamento visível ao usuário pede versão nova em `package.json`.
+   defensável), e mudança de comportamento visível ao usuário pede versão
+   nova em `package.json`. A `CHAVE_PUBLICA` é para os builds de
+   desenvolvimento e fica **fora** do zip da loja (decisoes.md#D-48).
+   A primeira versão da loja (0.16.0) é **só modo local**: a lotação está
+   atrás de `LOTACAO_DISPONIVEL` (`infra/sync/config.ts`), que também tira as
+   permissões dela do manifest. Material da ficha em `loja/`, divulgação em
+   `divulgacao/`.
    Continua fora: `update_url` próprio e política corporativa TJMG.
 5. Auto-reload da extensão em desenvolvimento (a página detectar o rebuild e se
    recarregar sozinha). Avaliado e descartado: F5 resolve, e o mecanismo pediria

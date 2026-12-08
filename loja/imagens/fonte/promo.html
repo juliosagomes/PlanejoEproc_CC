@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Promo PlanejoEproc</title>
+<!-- Fonte dos blocos promocionais da loja. Gerar com Chrome headless:
+     chrome --headless=new --hide-scrollbars --window-size=440,280 --screenshot=promo-pequeno-440x280.png "file:///.../promo.html?t=pequeno"
+     chrome --headless=new --hide-scrollbars --window-size=1400,560 --screenshot=promo-grande-1400x560.png "file:///.../promo.html?t=grande" -->
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:#111318;color:#eef0f4;font-family:Inter,'Segoe UI',sans-serif;position:relative}
+.fundo{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:18px 18px}
+.marca{display:inline-flex;align-items:center;justify-content:center;border-radius:22%;background:linear-gradient(135deg,oklch(.65 .13 245),oklch(.55 .15 265));color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.texto{position:absolute;z-index:2}
+.nome{font-weight:700;letter-spacing:-.02em;line-height:1}
+.frase{color:#b9bec8;font-weight:400;line-height:1.3}
+.fig{position:absolute;z-index:1}
+.no rect{fill:#1b1e25;stroke:#3a3f4b;stroke-width:1.2}
+.no text{fill:#e8eaee;font:600 13px Inter,sans-serif}
+.no.ok rect{stroke:#3fae6a}
+.atp{stroke:#5b8def;stroke-width:2;fill:none;stroke-dasharray:6 5}
+.pref{stroke:#3fae6a;stroke-width:2;fill:none}
+.rot rect{fill:#141820;stroke:#5b8def;stroke-width:1.2}
+.rot text{fill:#8fb0f5;font:600 10.5px Inter,sans-serif}
+.rot.v rect{stroke:#3fae6a}.rot.v text{fill:#7fd3a0}
+/* pequeno */
+.pequeno .texto{left:28px;top:30px;right:28px}
+.pequeno .linha{display:flex;align-items:center;gap:12px}
+.pequeno .marca{width:44px;height:44px}
+.pequeno .nome{font-size:30px}
+.pequeno .frase{font-size:15px;margin-top:14px;max-width:270px}
+.pequeno .fig{left:150px;top:128px;width:290px;height:152px}
+/* grande */
+.grande .texto{left:88px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center}
+.grande .linha{display:flex;align-items:center;gap:20px}
+.grande .marca{width:76px;height:76px}
+.grande .nome{font-size:60px}
+.grande .frase{font-size:26px;margin-top:28px}
+.grande .lista{margin-top:28px;color:#8d939f;font-size:18px;font-weight:600}
+.grande .fig{left:660px;top:60px;width:700px;height:440px}
+</style>
+</head>
+<body>
+<div class="fundo"></div>
+<div class="texto">
+  <div class="linha">
+    <span class="marca"><svg viewBox="0 0 24 24" width="66%" height="66%" fill="none"><path d="M7.92 7.92 16.08 16.08" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.92" cy="7.92" r="2.4" fill="currentColor"/><circle cx="16.08" cy="16.08" r="2.4" fill="currentColor"/></svg></span>
+    <span class="nome">PlanejoEproc</span>
+  </div>
+  <p class="frase">Planeje o fluxo da unidade antes de configurá-lo no Eproc.</p>
+  <p class="lista">Localizadores · Regras de ATP · Checklist</p>
+</div>
+<svg class="fig" id="fig"></svg>
+<script>
+const t = new URLSearchParams(location.search).get('t') || 'grande';
+document.body.className = t;
+if (t === 'pequeno') document.querySelector('.lista').remove();
+const fig = document.getElementById('fig');
+// Desenho em coordenadas próprias; o viewBox ajusta ao quadro.
+const nos = [
+  {id:'a', x:20,  y:190, t:'Ag. Contestação', ok:true},
+  {id:'b', x:270, y:90,  t:'Analisar Contestação'},
+  {id:'c', x:270, y:290, t:'Decorrido o prazo'},
+  {id:'d', x:520, y:190, t:'Conclusos'},
+];
+const W = 180, H = 46;
+const p = (id) => nos.find(n => n.id === id);
+const seta = (de, para, cls) => {
+  const a = p(de), b = p(para);
+  const x1 = a.x + W, y1 = a.y + H/2, x2 = b.x, y2 = b.y + H/2, mx = (x1 + x2) / 2;
+  return `<path class="${cls}" d="M${x1} ${y1} H${mx} V${y2} H${x2 - 4}" marker-end="url(#m-${cls})"/>`;
+};
+const rot = (x, y, txt, v) => `<g class="rot ${v ? 'v' : ''}"><rect x="${x - 22}" y="${y - 10}" width="44" height="20" rx="10"/><text x="${x}" y="${y + 4}" text-anchor="middle">${txt}</text></g>`;
+fig.setAttribute('viewBox', t === 'pequeno' ? '0 40 720 320' : '0 40 720 320');
+fig.innerHTML = `
+<defs>
+  <marker id="m-atp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5b8def"/></marker>
+  <marker id="m-pref" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#3fae6a"/></marker>
+</defs>
+${seta('a','b','atp')}${seta('a','c','atp')}${seta('b','d','pref')}${seta('c','d','atp')}
+${rot(235,163,'ATP')}${rot(235,263,'ATP')}${rot(485,163,'Pref.',true)}${rot(485,263,'ATP')}
+${nos.map(n => `<g class="no ${n.ok ? 'ok' : ''}"><rect x="${n.x}" y="${n.y}" width="${W}" height="${H}" rx="8"/><text x="${n.x + 14}" y="${n.y + 28}">${n.t}</text></g>`).join('')}`;
+</script>
+</body>
+</html>

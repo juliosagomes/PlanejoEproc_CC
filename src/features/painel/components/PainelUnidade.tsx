@@ -100,7 +100,9 @@ export function PainelUnidade() {
                 <span className="text-[12px] text-texto-2">
                   {doSetor.length} localizadores · {filas.length} filas ·{' '}
                   {c.descobertos > 0 ? (
-                    <b className="text-aviso">{c.descobertos} descobertos</b>
+                    <b className="text-aviso">
+                      {c.descobertos} {c.descobertos === 1 ? 'descoberto' : 'descobertos'}
+                    </b>
                   ) : (
                     'todos cobertos ou justificados'
                   )}
