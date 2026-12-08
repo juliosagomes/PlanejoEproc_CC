@@ -2459,6 +2459,71 @@ ciência institucional para distribuir um build que grava no Eproc.
 
 ---
 
+## D-51 · Tutorial narrado, embutido na extensão
+
+(O D-50 está reservado pelo D-49 ao classificador de conteúdo.)
+
+**Situação.** Planejado em 08/12/2026, nada implementado. O plano completo está
+em `tutorial/PLANO.md`.
+
+**Decisão.** Um tutorial narrado, no formato do podcast de revisão de Processo
+Penal II (palco animado, legenda, capítulos, palavras-gatilho), em quatro
+módulos para o servidor que nunca criou uma regra de ATP: conceitos, a
+ferramenta, do plano ao Eproc (com capturas do Eproc) e armadilhas. A página e
+a mídia vão dentro da extensão. Uma cópia do mesmo build vai para a web, para
+divulgação.
+
+**Por que um tutorial além dos slides.** O D-20 previa os dois sinais, e os dois
+chegaram: o roteiro cresceu além do que cabe num modal, e o iniciante precisa
+de mais que "onde fica o botão". Precisa entender o que é localizador e regra de
+ATP, e depois cadastrar no Eproc o que planejou. Os 8 slides continuam como
+boas-vindas e ganham um link para o tutorial completo.
+
+**Por que embutido.**
+
+- Funciona em qualquer rede e offline. O acesso a `workers.dev` pela rede do
+  TJMG não foi testado, e proxies de tribunal costumam bloquear domínios
+  desconhecidos.
+- O tutorial acompanha a versão instalada: ninguém vê tela que a extensão ainda
+  não tem. Os links do checklist para os capítulos ficam no mesmo pacote,
+  garantidos por teste.
+- Nenhum servidor externo. A política de privacidade não muda.
+
+A cópia na web não é um segundo alvo do editor (D-15): é a mesma página
+estática, para quem ainda não instalou.
+
+**Por que um áudio por fala.** O podcast usou um MP3 único de 30 minutos, e isso
+custou duas coisas: a legenda tinha tempo estimado, e pular trechos esperava o
+download inteiro. Um arquivo por fala, com id estável e o hash do texto ao lado,
+deixa a sincronização exata no nível da fala e faz uma mudança de interface
+regenerar só as falas afetadas. A narração cita botões pelo nome, nunca pela
+posição, para que mudar o layout invalide só a captura.
+
+**Por que as capturas do Eproc trocam texto em vez de tarjar.** Antes de
+capturar, um script troca na página os dados sensíveis por fictícios, com os
+nomes do plano de exemplo. A imagem sai natural, sem dado real nos pixels, e a
+cena lado a lado mostra o mesmo localizador no PlanejoEproc e no Eproc. Tarja em
+CSS por cima da imagem não protege, porque a imagem original continua acessível.
+
+**Custos assumidos.**
+
+- Tamanho: a extensão tem 2,4 MB e o tutorial pode somar até uns 10 MB, com
+  áudio em Opus e capturas em WebP.
+- Toda correção do tutorial é uma versão nova na loja, com revisão da Google.
+- A CSP (`script-src 'self'`) obriga a página a carregar scripts de arquivos
+  `.js` separados.
+- As capturas do Eproc envelhecem com as versões do Eproc. Cada capítulo do
+  módulo C mostra quando foi conferido.
+
+**O que precisaria mudar para evoluir.** Se as correções forem frequentes demais
+para o ciclo da loja, a web vira a fonte e a extensão passa a só apontar para
+ela, depois de confirmar que o endereço abre na rede dos tribunais. Se o tamanho
+da extensão incomodar, o áudio sai do pacote e é baixado sob demanda, e o modo
+leitura continua offline. Quando "Criar localizadores na unidade" (D-49) chegar
+à loja, o capítulo `c1-localizador` ganha a versão pela extensão.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.
