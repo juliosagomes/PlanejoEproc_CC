@@ -196,7 +196,9 @@ Ajustes de 09/12/2026, para o roteiro:
 
 - modelo "Intimação para réplica" na transição "Intimar para réplica" (fala a4-03);
 - filtro "Prazo" (prazo fechado pelo evento da regra, polo passivo) na regra
-  "Prazo de contestação decorrido" (capítulo c3).
+  "Prazo de contestação decorrido" (capítulo c3);
+- filtro "Prazo" (sem prazo aberto de entidades do polo ativo e do polo
+  passivo) na regra "Prazo de provas decorrido" (exercício do c3).
 
 Ao exportar um plano, vão junto as flags da unidade de quem exportou (D-26).
 Antes de levar um plano exportado para o gerador, confira as flags e as cores

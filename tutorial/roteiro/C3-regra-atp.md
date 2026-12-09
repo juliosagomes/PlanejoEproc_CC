@@ -139,12 +139,10 @@ reais. Pratique no plano de exemplo.
 > Na tela: **Agora faça você.** No plano de exemplo, abra a regra "Prazo de
 > provas decorrido", no grupo "Provas". Ela também está pendente. Compare com a
 > regra que acabamos de cadastrar: quais campos mudam?
-> Resposta: as pontas. A origem é "Ag. Especificação de Provas" e o destino
-> é "Decorrido Prazo de Provas". O tipo de controle e o evento são os mesmos.
+> Resposta: as pontas e o filtro. A origem é "Ag. Especificação de Provas" e o
+> destino é "Decorrido Prazo de Provas". O tipo de controle e o evento são os
+> mesmos. O filtro muda porque, nas provas, as duas partes são intimadas. Em
+> "Prazo" entram duas opções: "Processos SEM prazo aberto/ag. abertura DE
+> ENTIDADES DO POLO ATIVO" e a mesma DO POLO PASSIVO. Como o conector entre
+> elas é "E", a regra só age quando nenhuma das partes tem prazo correndo.
 > [ Feito ]
-
-[conferir: a regra de provas precisa de filtro de prazo? Na especificação de
-provas, em geral, as duas partes são intimadas. O filtro do polo passivo, sozinho,
-faria a regra agir quando termina o prazo do réu, mesmo com o do autor aberto.
-Qual opção você usaria? Conforme a resposta, o exercício passa a perguntar
-também pelo filtro.]

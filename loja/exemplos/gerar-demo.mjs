@@ -42,6 +42,9 @@ const modelo = (nome, criado) => ({ id: `si-${++seq}`, categoria: 'Modelo', nome
 /* Filtro "Prazo": o "Decorrido prazo" também sai quando vence o prazo de
  * outra parte; a regra só deve agir no prazo que o evento fechou, do réu. */
 const PRAZO_FECHADO_POLO_PASSIVO = { selPrazoMultiplo: { selPrazoMultiplo: ['15'] } };
+/* Nas provas as duas partes são intimadas: a regra espera não haver prazo
+ * aberto em nenhum dos polos (conector "E" entre as opções). */
+const SEM_PRAZO_ABERTO_DOS_DOIS_POLOS = { selPrazoMultiplo: { selPrazoMultiplo: ['12', '11'] } };
 const pref = (nome, tipo, criado, acao) => ({
   id: `si-${++seq}`,
   categoria: 'Preferência',
@@ -110,7 +113,9 @@ seta('e-e1e2', 'e1', 'e2', 'atp', 'Petição juntada', [
   regra('Especificação de provas juntada', 41, true, { tipo: 'P', peticaoTipoIds: [PET.peticao] }),
 ]);
 seta('e-e1e3', 'e1', 'e3', 'atp', 'Prazo decorrido', [
-  regra('Prazo de provas decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }),
+  regra('Prazo de provas decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }, {
+    filtros: SEM_PRAZO_ABERTO_DOS_DOIS_POLOS,
+  }),
 ]);
 
 /* ---- Volta do gabinete para as provas, por atalho ---- */

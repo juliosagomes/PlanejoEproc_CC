@@ -511,6 +511,14 @@
                 "eventoIds": [
                   "40400449"
                 ]
+              },
+              "filtros": {
+                "selPrazoMultiplo": {
+                  "selPrazoMultiplo": [
+                    "12",
+                    "11"
+                  ]
+                }
               }
             }
           }
