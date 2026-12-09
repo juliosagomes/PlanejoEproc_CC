@@ -126,7 +126,8 @@ texto de um marcador não pede captura nova.
 - Uma voz só. O usuário pode gravar a narração ele mesmo, em vez da voz
   sintética. Nesse caso, a edição é nossa: transcrição local com o tempo de cada
   palavra (faster-whisper), alinhamento ao roteiro, corte por fala e tratamento
-  com `ffmpeg`. O passo a passo da gravação está em `roteiro/LEIA-ME.md`.
+  com `ffmpeg`. A gravação é feita no gravador local (`gravador/`), uma
+  tomada bruta por fala; o passo a passo está em `roteiro/LEIA-ME.md`.
 - As dúvidas do público aparecem escritas no palco (cenas `pergunta`), não como
   uma segunda voz.
 - A narração cita botões e menus pelo nome ("o menu Unidade"), nunca pela
@@ -197,8 +198,7 @@ Ajustes de 09/12/2026, para o roteiro:
 - modelo "Intimação para réplica" na transição "Intimar para réplica" (fala a4-03);
 - filtro "Prazo" (prazo fechado pelo evento da regra, polo passivo) na regra
   "Prazo de contestação decorrido" (capítulo c3);
-- filtro "Prazo" (sem prazo aberto de entidades do polo ativo e do polo
-  passivo) na regra "Prazo de provas decorrido" (exercício do c3).
+- filtro "Prazo" (sem prazo aberto do polo ativo e do polo passivo) na regra "Prazo de provas decorrido" (exercício do c3).
 
 Ao exportar um plano, vão junto as flags da unidade de quem exportou (D-26).
 Antes de levar um plano exportado para o gerador, confira as flags e as cores

@@ -42,3 +42,6 @@ coverage
 
 # Claude Code local
 .claude/settings.local.json
+
+# Tomadas brutas do gravador da narração (tutorial/gravador)
+tutorial/audio-bruto/

@@ -42,27 +42,39 @@ ajusto o tratamento do som.
   mão.
 - O mesmo lugar e o mesmo microfone em todas as sessões. Diferença de ambiente
   entre capítulos é o que mais se nota, e o que menos tem conserto depois.
-- Grave no formato de maior qualidade do aparelho (WAV, ou M4A do gravador do
-  celular).
+- No Windows, em Configurações > Sistema > Som > (o microfone) > Propriedades,
+  desligue "Melhorias de áudio", se existir. O gravador desliga o tratamento do
+  navegador, mas não o do Windows.
 
-**Como gravar**
+**O gravador**
 
-- Um arquivo por capítulo, com o nome do capítulo (`a1-localizador.wav`).
-- Leia as falas na ordem, com uns 2 segundos de silêncio entre uma e outra. Não
-  diga o id da fala.
-- Errou? Pare, fique 3 segundos em silêncio e leia a fala inteira de novo,
-  desde o começo. Fico sempre com a última leitura.
+`node tutorial/gravador/servidor.mjs` e abra http://localhost:5178 no Chrome.
+
+- Ative o microfone e escolha qual usar.
+- Meça o silêncio da sala: 5 segundos calado. Abaixo de −60 dBFS é ótimo, e
+  acima de −50 é alto demais.
+- Cada fala aparece grande na tela. Espaço grava, espaço para. Fale com o
+  medidor entre as duas marcas (−12 e −6 dBFS).
+- Depois de cada tomada, o gravador diz se estourou ou ficou baixa.
+- Errou? Grave de novo. A última tomada é a que vale, e as anteriores ficam
+  guardadas.
+- Fala marcada `[conferir]` não grava. Fala com `[captura]` grava, com aviso.
 - Fale como explicaria a um colega na mesa ao lado, sem voz de locutor.
 
-**O que eu faço com o arquivo**
+As tomadas ficam em `tutorial/audio-bruto/<fala>/`, em WAV de 32 bits sem
+nenhum tratamento, com o texto lido e o hash dele ao lado. Essa pasta não vai
+para o git.
 
-1. Transcrevo localmente (faster-whisper, nada sai do computador), com o tempo
-   de cada palavra.
-2. Alinho a transcrição ao roteiro: acho cada fala, descarto as leituras
-   repetidas e aviso onde o texto lido difere do escrito.
-3. Corto cada fala no próprio arquivo, com uma margem curta de silêncio.
-4. Trato o som com `ffmpeg`: corte de graves abaixo de 80 Hz, redução leve de
-   ruído e volume uniforme entre as falas e entre os capítulos.
+**O que eu faço com as tomadas**
+
+1. Pego a última tomada de cada fala e confiro se o hash do texto ainda é o do
+   roteiro.
+2. Transcrevo localmente (faster-whisper, nada sai do computador), com o tempo
+   de cada palavra, e aviso onde o texto lido difere do escrito.
+3. Corto o silêncio do começo e do fim, deixando uma margem curta.
+4. Trato o som com `ffmpeg`: corte de graves abaixo de 80 Hz, redução de ruído
+   a partir do silêncio da sala que você mediu, e volume uniforme entre as
+   falas.
 5. Exporto cada fala em Opus mono, com o hash do texto ao lado.
 
 O tempo de cada palavra tem um ganho extra: as palavras-gatilho acendem no

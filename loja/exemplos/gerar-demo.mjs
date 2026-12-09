@@ -44,7 +44,7 @@ const modelo = (nome, criado) => ({ id: `si-${++seq}`, categoria: 'Modelo', nome
 const PRAZO_FECHADO_POLO_PASSIVO = { selPrazoMultiplo: { selPrazoMultiplo: ['15'] } };
 /* Nas provas as duas partes são intimadas: a regra espera não haver prazo
  * aberto em nenhum dos polos (conector "E" entre as opções). */
-const SEM_PRAZO_ABERTO_DOS_DOIS_POLOS = { selPrazoMultiplo: { selPrazoMultiplo: ['12', '11'] } };
+const SEM_PRAZO_ABERTO_DOS_DOIS_POLOS = { selPrazoMultiplo: { selPrazoMultiplo: ['10', '9'] } };
 const pref = (nome, tipo, criado, acao) => ({
   id: `si-${++seq}`,
   categoria: 'Preferência',

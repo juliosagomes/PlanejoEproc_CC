@@ -142,7 +142,7 @@ reais. Pratique no plano de exemplo.
 > Resposta: as pontas e o filtro. A origem é "Ag. Especificação de Provas" e o
 > destino é "Decorrido Prazo de Provas". O tipo de controle e o evento são os
 > mesmos. O filtro muda porque, nas provas, as duas partes são intimadas. Em
-> "Prazo" entram duas opções: "Processos SEM prazo aberto/ag. abertura DE
-> ENTIDADES DO POLO ATIVO" e a mesma DO POLO PASSIVO. Como o conector entre
+> "Prazo" entram duas opções: "Processos SEM prazo aberto/ag. abertura DO
+> POLO ATIVO" e a mesma DO POLO PASSIVO. Como o conector entre
 > elas é "E", a regra só age quando nenhuma das partes tem prazo correndo.
 > [ Feito ]
