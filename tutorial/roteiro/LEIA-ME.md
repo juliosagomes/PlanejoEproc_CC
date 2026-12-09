@@ -65,17 +65,19 @@ As tomadas ficam em `tutorial/audio-bruto/<fala>/`, em WAV de 32 bits sem
 nenhum tratamento, com o texto lido e o hash dele ao lado. Essa pasta não vai
 para o git.
 
-**O que eu faço com as tomadas**
+**O que eu faço com as tomadas** (`python tutorial/gravador/tratar.py a1`)
 
 1. Pego a última tomada de cada fala e confiro se o hash do texto ainda é o do
    roteiro.
 2. Transcrevo localmente (faster-whisper, nada sai do computador), com o tempo
    de cada palavra, e aviso onde o texto lido difere do escrito.
 3. Corto o silêncio do começo e do fim, deixando uma margem curta.
-4. Trato o som com `ffmpeg`: corte de graves abaixo de 80 Hz, redução de ruído
-   a partir do silêncio da sala que você mediu, e volume uniforme entre as
-   falas.
-5. Exporto cada fala em Opus mono, com o hash do texto ao lado.
+4. Trato o som com `ffmpeg`: corte de graves abaixo de 80 Hz, redução de ruído,
+   um portão suave que abaixa o fundo nas pausas, compressão leve e volume
+   uniforme entre as falas (-18 LUFS).
+5. Exporto cada fala em Opus mono (`tutorial/audio/`), com o hash do texto e o
+   tempo de cada palavra ao lado, e monto em `audio-bruto/_previa/` o capítulo
+   antes e depois do tratamento, para ouvir de uma vez.
 
 O tempo de cada palavra tem um ganho extra: as palavras-gatilho acendem no
 instante exato em que são ditas, e não por estimativa, como no podcast.
