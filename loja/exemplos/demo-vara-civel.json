@@ -357,6 +357,13 @@
                 "eventoIds": [
                   "40400449"
                 ]
+              },
+              "filtros": {
+                "selPrazoMultiplo": {
+                  "selPrazoMultiplo": [
+                    "15"
+                  ]
+                }
               }
             }
           }
@@ -381,6 +388,12 @@
               "implantar": true,
               "tipo": "Intimação"
             }
+          },
+          {
+            "id": "si-6",
+            "categoria": "Modelo",
+            "nome": "Intimação para réplica",
+            "ja_criado": true
           }
         ]
       }
@@ -395,7 +408,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-6",
+            "id": "si-7",
             "categoria": "Regra de ATP",
             "nome": "Réplica juntada",
             "ja_criado": true,
@@ -424,7 +437,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-7",
+            "id": "si-8",
             "categoria": "Preferência",
             "nome": "Conclusos para decisão",
             "ja_criado": true,
@@ -457,7 +470,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-8",
+            "id": "si-9",
             "categoria": "Regra de ATP",
             "nome": "Especificação de provas juntada",
             "ja_criado": true,
@@ -486,7 +499,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-9",
+            "id": "si-10",
             "categoria": "Regra de ATP",
             "nome": "Prazo de provas decorrido",
             "ja_criado": false,

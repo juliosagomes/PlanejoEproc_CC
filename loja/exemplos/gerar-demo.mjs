@@ -38,6 +38,10 @@ const regra = (nome, numero, criado, trigger, extra = {}) => ({
   ...(numero ? { eprocAtp: numero } : {}),
   atp: { implantar: true, comportamentoOrigem: '0', trigger, ...extra },
 });
+const modelo = (nome, criado) => ({ id: `si-${++seq}`, categoria: 'Modelo', nome, ja_criado: criado });
+/* Filtro "Prazo": o "Decorrido prazo" também sai quando vence o prazo de
+ * outra parte; a regra só deve agir no prazo que o evento fechou, do réu. */
+const PRAZO_FECHADO_POLO_PASSIVO = { selPrazoMultiplo: { selPrazoMultiplo: ['15'] } };
 const pref = (nome, tipo, criado, acao) => ({
   id: `si-${++seq}`,
   categoria: 'Preferência',
@@ -74,7 +78,9 @@ seta('e-b1b2', 'b1', 'b2', 'atp', 'Contestação juntada', [
   regra('Contestação juntada', 21, true, { tipo: 'P', peticaoTipoIds: [PET.contestacao] }),
 ]);
 seta('e-b1b3', 'b1', 'b3', 'atp', 'Prazo decorrido', [
-  regra('Prazo de contestação decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }),
+  regra('Prazo de contestação decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }, {
+    filtros: PRAZO_FECHADO_POLO_PASSIVO,
+  }),
 ]);
 
 /* ---- Faixa 2: réplica e gabinete ---- */
@@ -83,6 +89,7 @@ no('c2', 'Ag. Réplica', 400, 362, 'setor-prazos');
 no('c3', 'Analisar Réplica', 720, 362, 'setor-secretaria');
 seta('e-c1c2', 'c1', 'c2', 'pref', 'Intimar para réplica', [
   pref('Intimar para réplica', 'Intimação', true),
+  modelo('Intimação para réplica', true),
 ]);
 seta('e-c2c3', 'c2', 'c3', 'atp', 'Réplica juntada', [
   regra('Réplica juntada', 34, true, { tipo: 'P', peticaoTipoIds: [PET.replica] }),

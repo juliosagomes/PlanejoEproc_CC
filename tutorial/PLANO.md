@@ -84,6 +84,7 @@ registrados no projeto:
 2. Regra ativa move processos de verdade, a partir do momento em que é salva (D-49).
 3. Regra que não move processo ainda exige destino no Eproc: usar o destino de descarte (D-38).
 4. Conferir se o filtro de classe da regra inclui o procedimento certo (nota do plano de exemplo).
+5. Evento que sai para qualquer parte: "Decorrido prazo" é lançado também quando termina o prazo do autor. Sem o filtro de prazo do polo passivo, a regra da contestação age antes da hora (confirmado pelo usuário em 09/12/2026).
 
 A lista final é do usuário.
 
@@ -122,11 +123,12 @@ texto de um marcador não pede captura nova.
 
 ## Narração
 
-- Duas vozes. Uma é o servidor recém-chegado, que pergunta o que o público
-  perguntaria. A outra explica. No piloto se decide se os capítulos de passo a
-  passo (B e C) mantêm o diálogo ou ficam com a voz que explica e perguntas só
-  nas viradas.
-- Personagens fictícios, sem nome de pessoa real.
+- Uma voz só. O usuário pode gravar a narração ele mesmo, em vez da voz
+  sintética. Nesse caso, a edição é nossa: transcrição local com o tempo de cada
+  palavra (faster-whisper), alinhamento ao roteiro, corte por fala e tratamento
+  com `ffmpeg`. O passo a passo da gravação está em `roteiro/LEIA-ME.md`.
+- As dúvidas do público aparecem escritas no palco (cenas `pergunta`), não como
+  uma segunda voz.
 - A narração cita botões e menus pelo nome ("o menu Unidade"), nunca pela
   posição ("no canto superior direito"). Mudar o layout invalida a captura, que
   se refaz sozinha, mas não o áudio.
@@ -136,10 +138,13 @@ texto de um marcador não pede captura nova.
   limites registrados no podcast.
 - Junto de cada áudio fica o hash do texto que o gerou. Se o texto mudar e o
   áudio não, o teste falha.
-- O roteiro completo passa pela revisão do usuário antes de qualquer geração.
-- ElevenLabs `eleven_v4`, uma variação por fala, marcações de emoção com
-  moderação. Estimativa: uns 25 mil créditos na primeira geração (cerca de 27
-  min de fala), dentro de um mês do plano Starter.
+- Com o tempo de cada palavra, as palavras-gatilho acendem no instante em que
+  são ditas, e não por estimativa.
+- O roteiro passa pela revisão do usuário antes de qualquer gravação ou geração.
+  Fala com `[conferir]` não é gravada.
+- Se a voz for sintética: ElevenLabs `eleven_v4`, uma variação por fala.
+  Estimativa: uns 25 mil créditos (cerca de 27 min de fala), dentro de um mês do
+  plano Starter.
 - Formato: Opus mono perto de 32 kbps, se a qualidade passar no piloto. Em MP3
   a 96 kbps, como o podcast, o áudio sozinho somaria uns 19 MB.
 
@@ -186,6 +191,12 @@ Ajustes de 08/12/2026, já no gerador:
 - atalho para "Ag. Especificação de Provas", ligado a partir de "Conclusos para
   Decisão" pela transição manual "Saneamento: especificar provas";
 - molduras dos grupos Citação e Contestação redimensionadas.
+
+Ajustes de 09/12/2026, para o roteiro:
+
+- modelo "Intimação para réplica" na transição "Intimar para réplica" (fala a4-03);
+- filtro "Prazo" (prazo fechado pelo evento da regra, polo passivo) na regra
+  "Prazo de contestação decorrido" (capítulo c3).
 
 Ao exportar um plano, vão junto as flags da unidade de quem exportou (D-26).
 Antes de levar um plano exportado para o gerador, confira as flags e as cores
@@ -256,19 +267,18 @@ Testes automáticos:
 ## Etapas
 
 0. Decisões e plano de exemplo (feito).
-1. Roteiro em texto dos quatro módulos. Revisão do usuário.
+1. Roteiro em texto, começando pelo piloto (`roteiro/`). Revisão do usuário.
 2. Piloto sem áudio: módulo A e `c3-regra-atp`, com a cena `par`. Testar com
    um ou dois colegas que nunca fizeram uma regra de ATP. Observar sem ajudar e
    anotar onde travam.
 3. Capturas: as da extensão automáticas, as do Eproc pelo procedimento acima.
-4. Escolha das vozes e geração do áudio, capítulo por capítulo.
+4. Gravação (ou geração) e edição do áudio, capítulo por capítulo.
 5. Integração na extensão: links, plano de exemplo, página no build. Versão nova
    na loja.
 6. Cópia na web. Ajustes conforme as dúvidas que chegarem.
 
 ## Em aberto
 
-- Diálogo ou voz única nos módulos B e C.
+- Narração gravada pelo usuário ou voz sintética. Decidir depois da gravação de teste do `a1-localizador`.
 - Capturas em um tema ou nos dois.
 - Endereço da cópia na web: `workers.dev` ou domínio próprio.
-- Vozes, escolhidas na biblioteca em português do Brasil do ElevenLabs.
