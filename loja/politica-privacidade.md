@@ -19,7 +19,7 @@ A leitura acontece só quando você clica em "Sincronizar com a unidade", na aba
 - modelos e textos padrão (nome e identificação, não o conteúdo dos documentos);
 - nomes das consultas salvas nas telas de relatório;
 - regras de ATP cadastradas;
-- o seu login e a sigla da unidade, que aparecem no cabeçalho do Eproc, para saber de qual unidade veio cada catálogo.
+- o seu login e a sigla da unidade, que aparecem no cabeçalho do Eproc, para saber de qual unidade veio cada catálogo. O login fica guardado só no seu computador.
 
 A extensão não lê processos, partes, documentos de processos, senhas nem cookies.
 
