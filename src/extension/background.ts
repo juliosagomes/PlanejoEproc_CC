@@ -171,15 +171,42 @@ async function montarEstado(): Promise<Estado> {
 
 async function abrirEditor(): Promise<void> {
   const url = chrome.runtime.getURL(EDITOR);
-  const [existente] = await chrome.tabs.query({ url });
-  if (existente?.id !== undefined) {
-    await chrome.tabs.update(existente.id, { active: true });
-    if (existente.windowId !== undefined) {
-      await chrome.windows.update(existente.windowId, { focused: true });
-    }
+  const existente = await abaDoEditor(url);
+  if (existente) {
+    await chrome.tabs.update(existente.tabId, { active: true });
+    await chrome.windows.update(existente.windowId, { focused: true });
     return;
   }
   await chrome.tabs.create({ url });
+}
+
+/**
+ * Aba do editor já aberta, sem a permissão `tabs` (decisoes.md#D-48, revisão).
+ *
+ * `chrome.tabs.query({ url })` só filtra por endereço com `tabs` ou com
+ * permissão de host, e as páginas da própria extensão não entram em
+ * `host_permissions`. `getContexts` lista os documentos da extensão abertos em
+ * aba, com `tabId` e `windowId`, e não pede permissão nenhuma. Só devolve
+ * contextos desta extensão, então não há filtro de origem a fazer.
+ *
+ * Compara pelo caminho, não pelo endereço inteiro: um `#` ou `?` no editor não
+ * pode fazer o worker abrir uma segunda aba, que perderia o estado do canvas.
+ */
+async function abaDoEditor(
+  url: string,
+): Promise<{ tabId: number; windowId: number } | null> {
+  const caminho = new URL(url).pathname;
+  const contextos = await chrome.runtime.getContexts({
+    contextTypes: ['TAB' as chrome.runtime.ContextType],
+  });
+  const achado = contextos.find(
+    (c) =>
+      c.tabId >= 0 &&
+      c.windowId >= 0 &&
+      !!c.documentUrl &&
+      new URL(c.documentUrl).pathname === caminho,
+  );
+  return achado ? { tabId: achado.tabId, windowId: achado.windowId } : null;
 }
 
 /* ============================================================================

@@ -26,8 +26,7 @@ A extensão não lê processos, partes, documentos de processos, senhas nem cook
 ## Permissões do Chrome
 
 - **Armazenamento** (`storage`, `unlimitedStorage`): guardar os planos no seu computador.
-- **Abas** (`tabs`): achar a aba do Eproc quando você pede a sincronização e voltar para a aba do editor que já está aberta.
-- **Scripts** (`scripting`) e acesso aos endereços `*.jus.br/eproc…`: fazer a leitura descrita acima, só depois do seu clique.
+- **Scripts** (`scripting`) e acesso aos endereços `*.jus.br/eproc…`: achar a aba do Eproc que você já abriu e fazer a leitura descrita acima, só depois do seu clique. A extensão não pede a permissão de abas e não vê o endereço de nenhuma outra aba.
 
 ## Apagar os dados
 

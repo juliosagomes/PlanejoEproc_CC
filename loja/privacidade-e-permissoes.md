@@ -26,19 +26,14 @@ browser. The extension has no server.
 Eproc) can exceed the 10 MB default quota of chrome.storage.local. Without it,
 saving fails on large units.
 
-### tabs
-
-**EN.** Used to find the user's open Eproc tab when they click "Sync with the
-unit", and to focus the editor tab that is already open instead of opening a
-second one (which would lose unsaved canvas state). No browsing history is read
-or stored.
-
 ### scripting
 
 **EN.** When the user clicks "Sync with the unit", the extension injects a
 read-only script into the Eproc tab the user is already logged into, to read
 the unit's queues, templates and automation rules. Nothing runs on Eproc
-without that click; there are no declared content scripts.
+without that click; there are no declared content scripts. The script only
+reads the unit's configuration screens; it does not submit forms, change data
+or read case files.
 
 ### Permissões de host (`https://*.jus.br/eproc*/*` e variantes)
 
@@ -46,7 +41,10 @@ without that click; there are no declared content scripts.
 and one of a few known paths (eproc, eproc1g, eproc2g, eprocV2_prod_1grau,
 eprocV2_prod_2grau, eproc_1g_prod, eproc_2g_prod, eproc2trf4). The host
 permission is limited to those paths and is needed for the user-initiated,
-read-only sync described above. No other site is accessed.
+read-only sync described above: it lets the extension find the user's open
+Eproc tab and run the read-only script there. The extension does not request
+the "tabs" permission and cannot see the address of any other tab. No other
+site is accessed, and nothing read from Eproc is sent anywhere.
 
 ## Código remoto (Remote code)
 
@@ -58,19 +56,30 @@ references, eval or new Function.
 
 ## Uso de dados (Data usage)
 
-Marque **só** "Conteúdo do site" (Website content). Deixe desmarcados:
-informações de identificação pessoal, informações de saúde, informações
-financeiras, informações de autenticação, comunicações pessoais, local,
-histórico da Web e atividade do usuário.
+Marque **dois** itens:
 
-Por que "conteúdo do site". A sincronização lê, das páginas do Eproc, os
-dados de configuração da unidade e, para rotular o catálogo, o login do
-usuário e a sigla da unidade que aparecem no cabeçalho da página. Isso fica no
-navegador e não sai dele.
+- **Informações de identificação pessoal** (Personally identifiable
+  information). A sincronização guarda o **login** do usuário no Eproc, que
+  aparece no cabeçalho da página, para saber de qual unidade veio cada
+  catálogo. A Google conta nome de usuário (username) como identificação
+  pessoal, e conta também o que fica só no computador: as perguntas
+  frequentes sobre dados do usuário dizem que a divulgação vale "even when
+  data is processed or stored locally on a user's device". Deixar desmarcado
+  seria uma divulgação incompleta, que é motivo de recusa.
+- **Conteúdo do site** (Website content): os dados de configuração da unidade
+  lidos das páginas do Eproc.
+
+Deixe desmarcados: informações de saúde, informações financeiras, informações
+de autenticação, comunicações pessoais, local, histórico da Web e atividade do
+usuário.
 
 Se o revisor perguntar pelo login: ele só identifica de qual unidade veio
-cada catálogo (o mesmo usuário pode estar em várias). Não há senha, token nem
-cookie lidos ou guardados.
+cada catálogo (o mesmo usuário pode estar em várias), fica no navegador e não
+é enviado a ninguém. Não há senha, token nem cookie lidos ou guardados.
+
+Os nomes de servidores que o próprio usuário digita como marcador de
+localizador (setor ou servidor) também ficam só no navegador. São dados que o
+usuário cria, não coletados de site, e não pedem outra marcação.
 
 Marque as três declarações:
 

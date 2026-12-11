@@ -66,16 +66,23 @@ export function montarManifest(
     // dos chunks compartilhados que o Vite emite — é por isso que ele não
     // precisa ser um arquivo único.
     background: { service_worker: 'assets/background.js', type: 'module' },
-    // Mínimo necessário. Sem `tabs` seria impossível focar a aba do editor já
-    // aberta (e abrir uma segunda perderia o estado do canvas). `scripting` é
-    // o que permite injetar o coletor na aba do Eproc quando o usuário clica em
-    // "Sincronizar com a unidade" — não há content script declarado, então nada
-    // roda no Eproc sem o clique.
+    // `chrome.runtime.getContexts`, usado para focar o editor já aberto, chegou
+    // no Chrome 116. Abaixo disso a loja nem oferece a instalação, em vez de o
+    // botão "Abrir editor" falhar em silêncio.
+    minimum_chrome_version: '116',
+    // Mínimo necessário. `scripting` é o que permite injetar o coletor na aba
+    // do Eproc quando o usuário clica em "Sincronizar com a unidade" — não há
+    // content script declarado, então nada roda no Eproc sem o clique.
+    //
+    // Sem `tabs` (decisoes.md#D-48, revisão): achar a aba do Eproc pelo
+    // endereço já é permitido pelos `host_permissions`, e a aba do editor é
+    // achada por `chrome.runtime.getContexts`. `tabs` só servia para ler o
+    // endereço de qualquer aba, e é ela que faz o Chrome avisar, na
+    // instalação, que a extensão "lê o seu histórico de navegação".
     permissions: [
       'storage',
       'unlimitedStorage',
       ...(lotacao ? PERMISSOES_LOTACAO : []),
-      'tabs',
       'scripting',
     ],
     // O /exec do Apps Script responde 302 para script.googleusercontent.com.

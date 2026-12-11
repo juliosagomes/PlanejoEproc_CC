@@ -75,6 +75,8 @@ async function abaDoEproc(): Promise<number> {
     );
   }
 
+  // Funciona sem a permissão `tabs`: o filtro por endereço vale para as abas
+  // cobertas pelos `host_permissions`, que são exatamente estas (D-48, revisão).
   const abas = await chrome.tabs.query({ url: PADROES_EPROC });
   const aba = abas.find((t) => typeof t.id === 'number');
   if (!aba || typeof aba.id !== 'number') throw new SemAbaDoEprocError();
