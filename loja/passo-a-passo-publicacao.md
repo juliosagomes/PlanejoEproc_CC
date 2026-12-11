@@ -45,7 +45,8 @@ invertida, e a loja não encontra os arquivos das subpastas.
 
 1. No painel, clique em **Novo item** e envie o zip.
 2. Aba **Pacote**: confira a versão 0.16.0 e as permissões (`storage`,
-   `unlimitedStorage`, `tabs`, `scripting` e os hosts `*.jus.br/eproc…`).
+   `unlimitedStorage`, `scripting` e os hosts `*.jus.br/eproc…`; `tabs` não
+   aparece mais, ver decisoes.md#D-48, revisão).
    Depois do primeiro envio, a aba mostra a **chave pública** do item. Anote-a:
    colada em `CHAVE_PUBLICA`, ela dá aos builds de desenvolvimento o mesmo ID da
    versão da loja. Esvazie de novo antes de gerar o próximo zip.

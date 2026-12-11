@@ -257,8 +257,9 @@ Os JSONs originais ficam em `./listas_json/` na raiz. Vão para `src/data/` **s�
      desenhar o "como está" antes do "como deveria ser" —, mas é decisão de
      produto, não continuação. Decidir antes de codar.
 3. Simulação / modo "play".
-4. ~~Publicação na Chrome Web Store~~ — **entrou** em agosto/2026. O alvo agora
-   é a **loja pública**. O que isso muda no dia a dia: `manifest.config.ts` é
+4. ~~Publicação na Chrome Web Store~~ — **entrou no roadmap** em agosto/2026;
+   nada foi publicado ainda (dezembro/2026), e a primeira versão é a 0.16.0,
+   só com o modo local (decisoes.md#D-48). O alvo é a **loja pública**. O que isso muda no dia a dia: `manifest.config.ts` é
    material de revisão da Google (cada `permission` precisa de justificativa
    defensável), e mudança de comportamento visível ao usuário pede versão
    nova em `package.json`. A `CHAVE_PUBLICA` é para os builds de

@@ -2332,6 +2332,20 @@ de entrada, desligados e com o selo "Em breve". Tudo depende de uma chave,
 pública que ela gera vai para `CHAVE_PUBLICA` só nos builds de
 desenvolvimento, para que tenham o mesmo ID da versão publicada.
 
+**Revisão antes do primeiro envio (dezembro/2026): sem `tabs`.** A permissão
+`tabs` saiu do manifest. Ela faz o Chrome avisar, na instalação, que a
+extensão "lê o seu histórico de navegação", o pior aviso possível para uma
+ferramenta que se apresenta como local, e não era necessária:
+- a aba do Eproc é achada por `chrome.tabs.query({ url: PADROES_EPROC })`, e o
+  filtro por endereço vale sem `tabs` para as abas cobertas pelos
+  `host_permissions`, que são justamente essas;
+- a aba do editor, que não entra em `host_permissions`, é achada por
+  `chrome.runtime.getContexts` (Chrome 116+), que devolve `tabId` e
+  `windowId` dos documentos da própria extensão sem pedir permissão. Daí o
+  `minimum_chrome_version: '116'`.
+`tabs.update`, `tabs.create` e `windows.update` nunca dependeram de `tabs`.
+Com isso, os avisos de instalação ficam só no acesso aos endereços do Eproc.
+
 **O que precisaria mudar para evoluir.** Trocar a chave para `true` e publicar
 uma versão nova, que passa por nova revisão por causa das permissões que
 voltam. Antes disso: rever o D-8 (códigos revogáveis, talvez login), estender a

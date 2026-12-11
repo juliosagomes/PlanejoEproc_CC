@@ -19,15 +19,14 @@ A leitura acontece só quando você clica em "Sincronizar com a unidade", na aba
 - modelos e textos padrão (nome e identificação, não o conteúdo dos documentos);
 - nomes das consultas salvas nas telas de relatório;
 - regras de ATP cadastradas;
-- o seu login e a sigla da unidade, que aparecem no cabeçalho do Eproc, para saber de qual unidade veio cada catálogo.
+- o seu login e a sigla da unidade, que aparecem no cabeçalho do Eproc, para saber de qual unidade veio cada catálogo. O login fica guardado só no seu computador.
 
 A extensão não lê processos, partes, documentos de processos, senhas nem cookies.
 
 ## Permissões do Chrome
 
 - **Armazenamento** (`storage`, `unlimitedStorage`): guardar os planos no seu computador.
-- **Abas** (`tabs`): achar a aba do Eproc quando você pede a sincronização e voltar para a aba do editor que já está aberta.
-- **Scripts** (`scripting`) e acesso aos endereços `*.jus.br/eproc…`: fazer a leitura descrita acima, só depois do seu clique.
+- **Scripts** (`scripting`) e acesso aos endereços `*.jus.br/eproc…`: achar a aba do Eproc que você já abriu e fazer a leitura descrita acima, só depois do seu clique. A extensão não pede a permissão de abas e não vê o endereço de nenhuma outra aba.
 
 ## Apagar os dados
 
