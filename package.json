@@ -11,7 +11,11 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "espelho": "vite --config vite.espelho.config.ts",
+    "build:espelho": "vite build --config vite.espelho.config.ts",
+    "test:espelho": "vitest run --config vitest.espelho.config.ts",
+    "typecheck:espelho": "tsc -p tsconfig.espelho.json --noEmit"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
