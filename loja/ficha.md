@@ -11,7 +11,7 @@ Textos para colar no painel do desenvolvedor, aba **Ficha da loja**
 | Resumo (vem do manifest, até 132 caracteres) | Desenhe localizadores, transições e regras de ATP da sua unidade no Eproc e gere o checklist do que configurar no sistema. |
 | Categoria | Produtividade → Ferramentas |
 | Idioma | Português (Brasil) |
-| Ícone da loja | `dist-ext/icons/icon128.png` |
+| Ícone da loja | `loja/imagens/icone-loja-128.png` (arte de 96 px com 16 px de margem, como a loja pede) |
 | Site oficial | (deixar em branco, ou o link do repositório se ele for público) |
 | URL de suporte | mailto:julio.sa@tjmg.jus.br |
 | E-mail de contato (aba Conta) | julio.sa@tjmg.jus.br |
@@ -70,7 +70,7 @@ Dúvidas e sugestões: julio.sa@tjmg.jus.br
 | Peça | Tamanho | Arquivo |
 |---|---|---|
 | Capturas de tela (1 a 5) | 1280×800 | `loja/imagens/captura-1-fluxo.png` … `captura-5-mapa.png` |
-| Bloco promocional pequeno (obrigatório) | 440×280 | `loja/imagens/promo-pequeno-440x280.png` |
-| Bloco promocional grande (opcional) | 1400×560 | `loja/imagens/promo-grande-1400x560.png` |
+| Bloco promocional pequeno (opcional; sem ele o item aparece depois nos resultados) | 440×280 | `loja/imagens/promo-pequeno-440x280.png` |
+| Bloco promocional grande (opcional; só para destaque na loja) | 1400×560 | `loja/imagens/promo-grande-1400x560.png` |
 
-Ordem sugerida das capturas: fluxo, regra de ATP, checklist, painel da unidade, mapa descritivo. Todas usam o plano fictício `loja/exemplos/demo-vara-civel.json`, gerado por `node loja/exemplos/gerar-demo.mjs`.
+Ordem sugerida das capturas: fluxo, regra de ATP, checklist, painel da unidade, mapa descritivo. As capturas saem do espelho com `ESPELHO_LOJA=1 npm run build:espelho` (marca v1 e marcadores no lugar do nome e do e-mail do rodapé); o mapa usa `editor.html?zerar=1&entrar=local&tema=claro&gerarMapa=1`. Todas usam o plano fictício `loja/exemplos/demo-vara-civel.json`, gerado por `node loja/exemplos/gerar-demo.mjs`.
