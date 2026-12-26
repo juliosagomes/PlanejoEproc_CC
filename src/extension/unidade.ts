@@ -2,7 +2,7 @@ import type { ColetaRegrasAtp, ColetaUnidade, ProgressoRegrasAtp } from '@/infra
 import { ehExtensao } from '@/infra/plataforma';
 import { coletarUnidadeNaAba } from './coletor/eproc';
 import { coletarRegrasAtpNaAba, lerProgressoRegrasAtpNaAba } from './coletor/regrasAtp';
-import { PADROES_EPROC } from './eprocUrls';
+import { PADROES_EPROC, VARIANTES_EPROC } from './eprocUrls';
 
 /**
  * Ponte entre o editor e a aba do Eproc.
@@ -77,10 +77,59 @@ async function abaDoEproc(): Promise<number> {
 
   // Funciona sem a permissão `tabs`: o filtro por endereço vale para as abas
   // cobertas pelos `host_permissions`, que são exatamente estas (D-48, revisão).
+  //
+  // Mas, sem `tabs`, o Chrome **ignora** o filtro `url` nas páginas para as
+  // quais o usuário tirou o acesso ("Acesso ao site: ao clicar", ou bloqueio
+  // da TI por política). Aí a consulta devolve abas de qualquer site, e a
+  // primeira delas levaria a um "Cannot access contents of…" cru na injeção.
+  // `Tab.url` só vem preenchido onde há acesso, então exigir o endereço, e
+  // conferir de novo o padrão, separa a aba do Eproc de verdade das demais.
   const abas = await chrome.tabs.query({ url: PADROES_EPROC });
-  const aba = abas.find((t) => typeof t.id === 'number');
-  if (!aba || typeof aba.id !== 'number') throw new SemAbaDoEprocError();
-  return aba.id;
+  const aba = abas.find((t) => typeof t.id === 'number' && ehEnderecoDoEproc(t.url));
+  if (aba && typeof aba.id === 'number') return aba.id;
+
+  if (!(await temAcessoAoEproc())) throw new SemAcessoAoEprocError();
+  throw new SemAbaDoEprocError();
+}
+
+export class SemAcessoAoEprocError extends Error {
+  constructor() {
+    super(
+      'O Chrome não deu à extensão acesso ao Eproc. Em chrome://extensions, abra ' +
+        'Detalhes do PlanejoEproc e, em "Acesso ao site", escolha "Em sites ' +
+        'específicos" ou "Em todos os sites" com o endereço do Eproc. Depois clique de novo.',
+    );
+    this.name = 'SemAcessoAoEprocError';
+  }
+}
+
+/** Mesmo teste do `host_permissions` (`https://*.jus.br/<variante>/*`). */
+export function ehEnderecoDoEproc(endereco: string | undefined): boolean {
+  if (!endereco) return false;
+  let url: URL;
+  try {
+    url = new URL(endereco);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  if (url.hostname !== 'jus.br' && !url.hostname.endsWith('.jus.br')) return false;
+  const primeiro = url.pathname.split('/')[1] ?? '';
+  return (VARIANTES_EPROC as readonly string[]).includes(primeiro);
+}
+
+/**
+ * `permissions.contains` não pede nada ao usuário; só diz se o acesso está de
+ * pé. Na dúvida (API ausente ou erro), responde que sim, para cair na
+ * mensagem de sempre, que manda abrir o Eproc.
+ */
+async function temAcessoAoEproc(): Promise<boolean> {
+  if (typeof chrome?.permissions?.contains !== 'function') return true;
+  try {
+    return await chrome.permissions.contains({ origins: PADROES_EPROC });
+  } catch {
+    return true;
+  }
 }
 
 /**

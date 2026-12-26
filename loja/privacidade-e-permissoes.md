@@ -32,8 +32,9 @@ saving fails on large units.
 read-only script into the Eproc tab the user is already logged into, to read
 the unit's queues, templates and automation rules. Nothing runs on Eproc
 without that click; there are no declared content scripts. The script only
-reads the unit's configuration screens; it does not submit forms, change data
-or read case files.
+reads the unit's configuration screens, sending only the same read requests
+Eproc's own screens send when you open and page through them; it does not
+save, change or delete anything, and does not read case files.
 
 ### Permissões de host (`https://*.jus.br/eproc*/*` e variantes)
 
