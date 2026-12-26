@@ -127,7 +127,10 @@ export function SelecaoLoteBar() {
           type="button"
           className="selecao-lote-btn selecao-lote-perigo"
           onClick={() => {
-            if (confirmarApagarSelecao(nos.length, arestas.length)) deleteSelecao();
+            const s = useCanvasStore.getState();
+            const pecas = [...s.notas, ...s.entradas].filter((p) => p.selected).length;
+            const molduras = s.grupos.filter((g) => g.selected).length;
+            if (confirmarApagarSelecao(nos.length, arestas.length, pecas, molduras)) deleteSelecao();
           }}
           title="Apagar a seleção (Delete)"
         >

@@ -98,7 +98,8 @@ export function PainelUnidade() {
                 {setor && <span className={`flag-chip flag-cor-${setor.cor}`}>{setor.code}</span>}
                 <h2 className="text-[17px] font-semibold tracking-tight">{setor?.label ?? 'Sem setor'}</h2>
                 <span className="text-[12px] text-texto-2">
-                  {doSetor.length} localizadores · {filas.length} filas ·{' '}
+                  {doSetor.length} {doSetor.length === 1 ? 'localizador' : 'localizadores'} ·{' '}
+                  {filas.length} {filas.length === 1 ? 'fila' : 'filas'} ·{' '}
                   {c.descobertos > 0 ? (
                     <b className="text-aviso">
                       {c.descobertos} {c.descobertos === 1 ? 'descoberto' : 'descobertos'}

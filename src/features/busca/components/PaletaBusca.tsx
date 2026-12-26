@@ -152,7 +152,7 @@ function useItens(consulta: string, resultados: ResultadosBusca, comandos: Coman
               {s.code}
             </span>
           ))}
-          <span title={`${l.entradas} transições chegam, ${l.saidas} saem`}>
+          <span title={`${l.entradas} ${l.entradas === 1 ? 'transição chega' : 'transições chegam'}, ${l.saidas} ${l.saidas === 1 ? 'sai' : 'saem'}`}>
             {l.entradas}↘ {l.saidas}↗
           </span>
         </>

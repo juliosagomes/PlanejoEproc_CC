@@ -479,6 +479,9 @@ body {
   .react-flow__controls-button svg {
     fill: var(--texto-2);
   }
+  .react-flow__controls-button:hover {
+    background: var(--superficie-2, var(--superficie)) !important;
+  }
 
   /* ---------- Localizador (nó custom) ---------- */
   .pj-node {

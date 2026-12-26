@@ -213,8 +213,8 @@ export function ChecklistModal({ open, onClose }: ChecklistModalProps) {
                                         : 'var(--texto-3)',
                                   }}
                                 >
-                                  {childDoneCount}/{childCount} subiten
-                                  {childCount === 1 ? '' : 's'}
+                                  {childDoneCount}/{childCount}{' '}
+                                  {childCount === 1 ? 'subitem' : 'subitens'}
                                 </span>
                               )}
                             </div>

@@ -79,7 +79,7 @@ export function RecursoCartao({ recurso: s, somenteLeitura, onChange, onRemover,
             {s.categoria === 'Regra de ATP' && s.eprocAtp && (
               <span
                 className="mono text-[10.5px] font-semibold text-destaque"
-                title={`Vinculada à regra ${s.eprocAtp} do Eproc (decisoes.md#D-46)`}
+                title={`Vinculada à regra ${s.eprocAtp} do Eproc`}
               >
                 Nº {s.eprocAtp}
               </span>

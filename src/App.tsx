@@ -254,7 +254,7 @@ function Editor() {
       const pecas = [...store.notas, ...store.entradas].filter((p) => p.selected).length;
       if (nos + arestas + molduras + pecas > 1) {
         e.preventDefault();
-        if (confirmarApagarSelecao(nos, arestas, pecas)) store.deleteSelecao();
+        if (confirmarApagarSelecao(nos, arestas, pecas, molduras)) store.deleteSelecao();
         return;
       }
       const id = store.selectedId;

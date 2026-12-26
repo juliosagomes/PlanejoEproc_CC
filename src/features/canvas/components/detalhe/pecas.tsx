@@ -53,9 +53,11 @@ export function ImplantarRow({
   setJaCriado,
   cat,
 }: ImplantarRowProps) {
+  // Duas caixas, dois `<label>`: num rótulo só, clicar em "já criado" (ou em
+  // qualquer ponto da faixa) acionava a primeira caixa, "Implantar no checklist".
   return (
-    <label
-      className="flex items-center gap-2 cursor-pointer"
+    <div
+      className="flex items-center gap-2"
       style={{
         padding: '8px 10px',
         border: '1px solid var(--destaque-borda)',
@@ -63,28 +65,32 @@ export function ImplantarRow({
         borderRadius: 8,
       }}
     >
-      <input
-        type="checkbox"
-        className="pj-check"
-        checked={implantar}
-        onChange={(e) => setImplantar(e.target.checked)}
-      />
-      <div className="flex-1">
-        <div className="text-[13px] font-semibold">Implantar no checklist</div>
-        <div className="text-[11.5px] text-texto-2">
-          A {cat === 'Preferência' ? 'preferência' : 'regra'} entra como item próprio
-          na seção "{cat}".
+      <label className="flex flex-1 items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          className="pj-check"
+          checked={implantar}
+          onChange={(e) => setImplantar(e.target.checked)}
+        />
+        <div className="flex-1">
+          <div className="text-[13px] font-semibold">Implantar no checklist</div>
+          <div className="text-[11.5px] text-texto-2">
+            A {cat === 'Preferência' ? 'preferência' : 'regra'} entra como item próprio
+            na seção "{cat}".
+          </div>
         </div>
-      </div>
-      <input
-        type="checkbox"
-        className="pj-check ml-auto"
-        title="Já criado no Eproc"
-        checked={jaCriado}
-        onChange={(e) => setJaCriado(e.target.checked)}
-      />
-      <span className="mono text-[10.5px] text-texto-3">já criado</span>
-    </label>
+      </label>
+      <label className="flex items-center gap-2 cursor-pointer ml-auto">
+        <input
+          type="checkbox"
+          className="pj-check"
+          title="Já criado no Eproc"
+          checked={jaCriado}
+          onChange={(e) => setJaCriado(e.target.checked)}
+        />
+        <span className="mono text-[10.5px] text-texto-3">já criado</span>
+      </label>
+    </div>
   );
 }
 

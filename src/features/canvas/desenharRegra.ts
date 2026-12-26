@@ -243,7 +243,7 @@ export function planejarDesenho(
       efeitos.push({ tipo: 'novo', texto: `Transição ATP "${origemNome}" → "${destinoNome}" com o recurso Regra ${n}.` });
     }
     if (subitem.atp?.outrosDestinos?.length) {
-      efeitos.push({ tipo: 'aviso', texto: `Também leva para ${subitem.atp.outrosDestinos.join(', ')}: ficam em "Outros localizadores DESTINO", sem seta (D-42).` });
+      efeitos.push({ tipo: 'aviso', texto: `Também leva para ${subitem.atp.outrosDestinos.join(', ')}: ficam em "Outros localizadores DESTINO", sem seta.` });
     }
     if (subitem.atp?.outrasOrigens?.length) {
       const cond = subitem.atp.opcaoMultiplosLocalizadores === 'AND' ? 'E' : 'OU';
