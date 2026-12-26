@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlanejoEproc · espelho</title>
+    <meta name="claude:search" content="Espelho de demonstração de uma extensão do Chrome para planejar fluxos de trabalho de um sistema processual. Abre o editor e o popup com um plano fictício, para fazer capturas de tela e vídeos. Página simples com uma lista de links e uma prévia do popup.">
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      body { margin: 0; padding: 32px max(4vw, 16px); line-height: 1.5; }
+      main { max-width: 880px; margin: 0 auto; }
+      h1 { font-size: 24px; margin: 0 0 4px; }
+      p { margin: 0 0 12px; max-width: 68ch; }
+      .muted { opacity: .75; font-size: 14px; }
+      ul { padding-left: 20px; }
+      li { margin: 6px 0; }
+      .grade { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: start; margin-top: 20px; }
+      iframe { border: 1px solid #8884; border-radius: 8px; width: 380px; height: 520px; background: transparent; }
+      @media (max-width: 760px) { .grade { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>PlanejoEproc · espelho</h1>
+      <p class="muted">As mesmas telas da extensão, fora do Chrome, com o plano fictício "Vara Cível · Conhecimento". Serve para capturas e vídeos. Nada aqui fala com o Eproc.</p>
+      <div class="grade">
+        <div>
+          <ul>
+            <li><a href="editor.html">Abrir o editor</a> (começa na tela de entrada, como a extensão)</li>
+            <li><a href="editor.html?entrar=local">Abrir direto no modo local</a></li>
+            <li><a href="editor.html?entrar=local&amp;tema=escuro">Modo local, tema escuro</a> · <a href="editor.html?entrar=local&amp;tema=claro">tema claro</a></li>
+            <li><a href="editor.html?zerar=1&amp;tutorial=1">Recomeçar do zero, com o tutorial</a></li>
+            <li><a href="editor.html?zerar=1&amp;vazio=1">Recomeçar sem plano nenhum</a> (instalação nova)</li>
+            <li><a href="editor.html?zerar=1&amp;entrar=local">Desfazer tudo e voltar à demonstração</a></li>
+          </ul>
+          <p class="muted">O que você muda no espelho fica guardado neste navegador até usar um dos links de recomeçar.</p>
+        </div>
+        <div>
+          <p class="muted">O popup do ícone da extensão:</p>
+          <iframe src="popup.html" title="Popup da extensão"></iframe>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
