@@ -10,19 +10,21 @@ import type { SVGProps } from 'react';
  *
  * As coordenadas vêm do espaço [-1, 1] do gerador, mapeado para o viewBox 24:
  * `x24 = 12 + 12·x`. Mudou o glifo lá? Refaça a conta aqui, ou as duas versões
- * divergem em silêncio.
+ * divergem em silêncio. O viewBox 24 é o quadrado inteiro: desenhe o glifo do
+ * tamanho da marca, não menor, senão o cabeçalho mostra outra proporção que a
+ * do ícone da barra do Chrome. Identidade completa em `docs/marca/`.
  */
 export function GlifoMarca(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
       <path
-        d="M7.92 7.92 16.08 16.08"
+        d="M7.5 7.5 16.5 16.5"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2.64"
         strokeLinecap="round"
       />
-      <circle cx="7.92" cy="7.92" r="2.4" fill="currentColor" />
-      <circle cx="16.08" cy="16.08" r="2.4" fill="currentColor" />
+      <circle cx="7.5" cy="7.5" r="3.12" fill="currentColor" />
+      <circle cx="16.5" cy="16.5" r="3.12" fill="currentColor" />
     </svg>
   );
 }
@@ -35,7 +37,7 @@ interface BrandMarkProps {
 export function BrandMark({ tamanho = 26 }: BrandMarkProps) {
   return (
     <span className="brand-mark" style={{ width: tamanho, height: tamanho }}>
-      <GlifoMarca width={tamanho * 0.66} height={tamanho * 0.66} />
+      <GlifoMarca width={tamanho} height={tamanho} />
     </span>
   );
 }
