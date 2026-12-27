@@ -21,7 +21,7 @@ A leitura acontece só quando você clica em "Sincronizar com a unidade", na aba
 - regras de ATP cadastradas;
 - o seu login e a sigla da unidade, que aparecem no cabeçalho do Eproc, para saber de qual unidade veio cada catálogo. O login fica guardado só no seu computador.
 
-A extensão não lê processos, partes, documentos de processos, senhas nem cookies.
+A extensão não lê processos, documentos de processos, senhas nem cookies. Se uma regra de ATP filtrar por um nome (de usuário, advogado ou parte), esse texto vem com a regra, fica no seu computador e vai junto quando você salva uma cópia do plano.
 
 ## Permissões do Chrome
 

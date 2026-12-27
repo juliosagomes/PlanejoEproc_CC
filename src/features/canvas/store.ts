@@ -914,7 +914,14 @@ export const useCanvasStore = create<CanvasStore>()(
     // Sem guarda de `somenteLeitura`: é a store de setores que decide se pode
     // mexer na lista; aqui o espelho só reflete o que ela resolveu, e em
     // visualização a lista chega calculada em memória, sem gravação.
-    setFlags: (flags) => set({ flags }),
+    // Lista igual não troca a referência: a persistência compara `flags` por
+    // referência, e cada recarga vinda de outra aba chamava isto com uma lista
+    // nova. A gravação resultante acordava a outra aba, que recarregava e
+    // gravava de volta, num laço sem fim entre as duas.
+    setFlags: (flags) => {
+      if (JSON.stringify(get().flags) === JSON.stringify(flags)) return;
+      set({ flags });
+    },
 
     // Limpar a marcação dos nós é parte da remoção, não faxina posterior: um id
     // órfão não aparece no chip, mas voltaria a valer se alguém criasse uma

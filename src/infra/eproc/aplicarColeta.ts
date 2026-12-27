@@ -10,7 +10,7 @@ import type {
 import { montarUnidade } from './escopoUnidade';
 import { anexarIds, deduplicar, montarCatalogoUnidade } from './montarCatalogo';
 import { montarRegrasAtp } from './aplicarRegrasAtp';
-import { semDecoracao } from './nomeLocalizador';
+import { chaveExata } from './nomeLocalizador';
 import { parseAcaoPreferencial } from './parseAcaoPreferencial';
 import { parseModeloPadrao, parseTextoPadrao } from './parseListasSimples';
 import { parseLocalizadorOrgao } from './parseLocalizadorOrgao';
@@ -129,6 +129,18 @@ export function aplicarColeta(
     brutaSelect?.status === 'ok'
       ? brutaSelect.fragmentos.flatMap((f) => parseSelectLocalizadores(f))
       : [];
+
+  // Lista pela metade com um catálogo completo desta unidade já gravado: não
+  // troca o completo pelo pedaço. Sem catálogo anterior, o pedaço entra e o
+  // resumo mostra o motivo.
+  if (brutaOrgao.incompleta && anterior?.unidade.chave === unidade.chave) {
+    return {
+      ok: false,
+      erro:
+        `A leitura dos Localizadores do Órgão parou no meio (${brutaOrgao.motivo ?? 'sem motivo'}). ` +
+        'Mantive o catálogo que já estava. Confira se a sessão do Eproc continua aberta e sincronize de novo.',
+    };
+  }
 
   const semDuplicados = deduplicar(daListagem);
   const { itens, casados } = anexarIds(semDuplicados.itens, doSelect);
@@ -347,7 +359,7 @@ function aplicarAcoesPreferenciais(
     const itens: AcaoPreferencialUnidade[] = [];
     for (const fragmento of bruta.fragmentos) {
       for (const vinculo of parseAcaoPreferencial(fragmento)) {
-        const chave = semDecoracao(vinculo.localizador);
+        const chave = chaveExata(vinculo.localizador);
         if (!chave || vistos.has(chave)) continue;
         vistos.add(chave);
         itens.push(vinculo);

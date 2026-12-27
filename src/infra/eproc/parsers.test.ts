@@ -349,14 +349,46 @@ describe('anexarIds', () => {
 });
 
 describe('deduplicar', () => {
-  it('remove repetições por sigla canonizada', () => {
+  it('remove a mesma sigla repetida (a menos de espaços), vinda de duas páginas', () => {
     const r = deduplicar([
       { sigla: '🔵 Conclusos', nome: '🔵 Conclusos', sistema: false },
-      { sigla: 'Conclusos', nome: 'Conclusos', sistema: false },
+      { sigla: '🔵  Conclusos ', nome: '🔵 Conclusos', sistema: false },
       { sigla: 'Outro', nome: 'Outro', sistema: false },
     ]);
     expect(r.duplicados).toBe(1);
     expect(r.itens).toHaveLength(2);
+  });
+
+  it('não junta localizadores que só diferem por emoji ou pontuação (pares reais da unidade)', () => {
+    const pares = [
+      ['🚨 URGENTE 🚨', 'URGENTE'],
+      ['SISBAJUD - NEGATIVO', 'SISBAJUD-NEGATIVO'],
+      ['🟢CEJUSC', '[📌] CEJUSC'],
+    ];
+    for (const [a, b] of pares) {
+      const r = deduplicar([
+        { sigla: a as string, nome: a as string, sistema: false },
+        { sigla: b as string, nome: b as string, sistema: false },
+      ]);
+      expect(r.duplicados).toBe(0);
+      expect(r.itens).toHaveLength(2);
+    }
+  });
+
+  it('anexarIds casa primeiro pela sigla exata, e cada um pega o seu id', () => {
+    const { itens } = anexarIds(
+      [
+        { sigla: 'URGENTE', nome: 'URGENTE', sistema: false },
+        { sigla: '🚨 URGENTE 🚨', nome: '🚨 URGENTE 🚨', sistema: false },
+        { sigla: 'Minutar', nome: 'Minutar', sistema: false },
+      ],
+      [
+        { sigla: '🚨 URGENTE 🚨', eprocId: '10' },
+        { sigla: 'URGENTE', eprocId: '20' },
+        { sigla: '📝 Minutar', eprocId: '30' },
+      ] as never,
+    );
+    expect(itens.map((i) => i.eprocId)).toEqual(['20', '10', '30']);
   });
 });
 

@@ -1024,3 +1024,13 @@ describe('regras que não movem (D-38)', () => {
     expect('regrasSemMover' in (useCanvasStore.getState().nodes[0]?.data ?? {})).toBe(false);
   });
 });
+
+describe('setFlags com a mesma lista (caça a bugs: duas abas em laço)', () => {
+  it('não troca a referência, para não disparar uma gravação à toa', () => {
+    const lista = [{ id: 'f1', code: 'T', label: 'Triagem', cor: 1 }];
+    useCanvasStore.getState().setFlags(lista as never);
+    const antes = useCanvasStore.getState().flags;
+    useCanvasStore.getState().setFlags(JSON.parse(JSON.stringify(lista)));
+    expect(useCanvasStore.getState().flags).toBe(antes);
+  });
+});

@@ -169,8 +169,18 @@ export function planejarDesenho(
     let origemId: string;
     let origemNome: string;
     const candidatas = regra.tipoOrigem === 'localizadores' ? regra.origens : (regra.filtroContem ?? []);
+    // Regra de limpeza: o destino é uma das origens ("tira PETIÇÃO e deixa em
+    // CUMPRIMENTO"). Ela não move o processo, então fica pendurada no
+    // localizador que permanece, e não vira seta que sai e volta para ele.
+    const destinosReais = regra.destinos.filter((d) => !ehDestinoDescarte(d, ctx.descarte));
+    const ficaEm =
+      regra.tipoOrigem === 'localizadores' &&
+      destinosReais.length > 0 &&
+      destinosReais.every((d) => regra.origens.some((o) => chaveNome(o) === chaveNome(d)))
+        ? (destinosReais[0] as string)
+        : null;
     if (regra.tipoOrigem !== 'todos' && candidatas.length > 0) {
-      origemNome = candidatas.find((c) => acharNo(c)) ?? (candidatas[0] as string);
+      origemNome = ficaEm ?? candidatas.find((c) => acharNo(c)) ?? (candidatas[0] as string);
       origemId = garantirNo(origemNome);
       if (regra.tipoOrigem === 'nenhum') {
         efeitos.push({ tipo: 'aviso', texto: `No Eproc a origem é "Nenhum". O filtro aponta para "${origemNome}", que vira a origem desenhada.` });
@@ -206,6 +216,24 @@ export function planejarDesenho(
         atp: regra.detalhe ? atp : { ...atp, observacoes: resumoDaLista(regra) },
       };
     };
+
+    if (ficaEm !== null) {
+      const tiradas = regra.origens.filter((o) => !reais.some((d) => chaveNome(d) === chaveNome(o)));
+      op.penduradas.push({
+        nodeId: origemId,
+        regra: {
+          ...subitemBase(ficaEm, true),
+          categoria: 'Regra de ATP',
+          efeito: 'limpeza',
+          ...(tiradas[0] ? { tira: tiradas[0] } : {}),
+        },
+      });
+      efeitos.push({
+        tipo: 'aviso',
+        texto: `Regra ${n} tira ${tiradas.length > 0 ? tiradas.map((t) => `"${t}"`).join(', ') : 'outro localizador'} e deixa o processo em "${ficaEm}": fica pendurada em "${ficaEm}".`,
+      });
+      continue;
+    }
 
     if (reais.length === 0) {
       if (op.novasEntradas.some((e) => e.id === origemId) || entradas.some((e) => e.id === origemId)) {

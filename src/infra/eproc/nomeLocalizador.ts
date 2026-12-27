@@ -38,6 +38,19 @@ const SEP = ' - ';
  * as marcas (`\p{M}`) logo em seguida, a cedilha viraria espaço na limpeza de
  * pontuação e `CITACAO` deixaria de casar com `Citação`.
  */
+/**
+ * Identidade exata de um localizador: o mesmo texto a menos de espaços
+ * (duplos, não separáveis, nas pontas) e da forma Unicode. Serve para
+ * **deduplicar** o que o Eproc devolveu, onde a repetição real é a mesma linha
+ * vinda de duas páginas. `semDecoracao` não serve para isso: a unidade tem
+ * localizadores diferentes, com ids diferentes, que só se distinguem por emoji
+ * ou pontuação ("🚨 URGENTE 🚨" e "URGENTE"; "SISBAJUD - NEGATIVO" e
+ * "SISBAJUD-NEGATIVO"), e um deles era descartado (decisoes.md#D-49).
+ */
+export function chaveExata(texto: string): string {
+  return texto.normalize('NFC').replace(/\s+/gu, ' ').trim();
+}
+
 export function semDecoracao(texto: string): string {
   return texto
     .normalize('NFKD')

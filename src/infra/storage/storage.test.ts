@@ -103,6 +103,16 @@ function planoExemplo(nome = 'Plano de teste'): Plano {
 
 const todayKey = `${BACKUP_KEY_PREFIX}${new Date().toISOString().slice(0, 10)}`;
 
+/** Valores das cópias de quarentena feitas hoje (uma chave por origem e momento). */
+function backupsDeHoje(): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k?.startsWith(todayKey)) out.push(localStorage.getItem(k) as string);
+  }
+  return out;
+}
+
 beforeEach(() => {
   localStorage.clear();
   setEscopo({ tipo: 'local' });
@@ -430,7 +440,7 @@ describe('corrupção e backup', () => {
     const plano = loadPlano();
     expect(plano).toEqual(planoVazio());
     expect(localStorage.getItem(getPlanKey(id))).toBeNull();
-    expect(localStorage.getItem(todayKey)).toBe('{ não é json');
+    expect(backupsDeHoje()).toContain('{ não é json');
   });
 
   it('shape inválido no plano ativo vai para backup', () => {
@@ -439,7 +449,7 @@ describe('corrupção e backup', () => {
     localStorage.setItem(getPlanKey(id), lixo);
 
     expect(loadPlano()).toEqual(planoVazio());
-    expect(localStorage.getItem(todayKey)).toBe(lixo);
+    expect(backupsDeHoje()).toContain(lixo);
   });
 
   it('versão diferente de SCHEMA_VERSION é tratada como shape inválido', () => {
@@ -448,14 +458,34 @@ describe('corrupção e backup', () => {
     localStorage.setItem(getPlanKey(id), v999);
 
     expect(loadPlano()).toEqual(planoVazio());
-    expect(localStorage.getItem(todayKey)).toBe(v999);
+    expect(backupsDeHoje()).toContain(v999);
   });
 
   it('índice corrompido (JSON inválido) vai para backup e retorna lista vazia', () => {
     localStorage.setItem(INDEX_KEY, '{ índice quebrado');
     expect(listPlanos()).toEqual([]);
     expect(localStorage.getItem(INDEX_KEY)).toBeNull();
-    expect(localStorage.getItem(todayKey)).toBe('{ índice quebrado');
+    expect(backupsDeHoje()).toContain('{ índice quebrado');
+  });
+
+  it('dois planos corrompidos no mesmo dia ficam os dois na quarentena', () => {
+    const a = criarPlano('A');
+    const b = criarPlano('B');
+    localStorage.setItem(getPlanKey(a.id), '{ quebrado A');
+    localStorage.setItem(getPlanKey(b.id), '{ quebrado B');
+    loadPlano(a.id);
+    loadPlano(b.id);
+    expect(backupsDeHoje()).toEqual(expect.arrayContaining(['{ quebrado A', '{ quebrado B']));
+  });
+
+  it('salvar o plano igual ao gravado não regrava nem muda atualizadoEm', () => {
+    criarPlano('A');
+    const plano = { ...planoExemplo(), planoNome: 'A' };
+    savePlano(plano);
+    const antes = localStorage.getItem(INDEX_KEY);
+    vi.spyOn(Date.prototype, 'toISOString').mockReturnValue('2099-01-01T00:00:00.000Z');
+    savePlano(plano);
+    expect(localStorage.getItem(INDEX_KEY)).toBe(antes);
   });
 
   it('índice com shape inválido (não é array) vai para backup', () => {

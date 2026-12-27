@@ -3,7 +3,9 @@ import type { CatalogoUnidade, LocalizadorUnidade, RegraAtpUnidade } from '@/dom
 import { aplicarColeta, type ResumoColeta } from '@/infra/eproc/aplicarColeta';
 import { aplicarRegrasAtpNoCatalogo } from '@/infra/eproc/aplicarRegrasAtp';
 import type { ProgressoRegrasAtp } from '@/infra/eproc/tipos';
+import { montarUnidade } from '@/infra/eproc/escopoUnidade';
 import {
+  loadCatalogoUnidade,
   loadCatalogoUnidadeAtiva,
   saveCatalogoUnidade,
 } from '@/infra/storage';
@@ -88,7 +90,16 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
           };
         }
       }
-      const resultado = aplicarColeta(coleta, undefined, get().catalogo);
+      // A reserva (detalhe das regras, listas que falharem) tem de ser o
+      // catálogo gravado **desta** unidade. O ativo pode ser o de outra, e
+      // sincronizar A, depois B e de novo A apagava o detalhe de A.
+      const chaveColetada = coleta.escopo ? montarUnidade(coleta.host, coleta.escopo)?.chave : undefined;
+      const ativo = get().catalogo;
+      const anterior =
+        chaveColetada && ativo?.unidade.chave !== chaveColetada
+          ? (loadCatalogoUnidade(chaveColetada) ?? ativo)
+          : ativo;
+      const resultado = aplicarColeta(coleta, undefined, anterior);
       if (!resultado.ok) {
         set({ sincronizando: false, erro: resultado.erro });
         return;

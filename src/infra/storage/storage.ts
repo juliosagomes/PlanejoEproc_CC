@@ -95,7 +95,10 @@ function newId(): string {
 }
 
 function moveToBackup(storage: StorageLike, sourceKey: string, raw: string): void {
-  const backupKey = `${BACKUP_KEY_PREFIX}${todayIso()}`;
+  // Uma cópia por chave de origem e por momento: com uma chave só por dia, uma
+  // falha em vários planos guardava só o último, e os outros se perdiam.
+  const origem = sourceKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const backupKey = `${BACKUP_KEY_PREFIX}${todayIso()}:${origem}:${Date.now()}`;
   try {
     storage.setItem(backupKey, raw);
   } catch {
@@ -298,6 +301,18 @@ export function savePlano(plano: Plano): void {
       return;
     }
   } else {
+    // Nada mudou: não regrava nem carimba `atualizadoEm`. Sem isso, recarregar
+    // o plano (por exemplo, quando outra aba do editor gravou) gravava de novo
+    // e acordava a outra aba, que fazia o mesmo.
+    const chaveAtual = planKey(id);
+    const entrada = index.find((e) => e.id === id);
+    if (
+      chaveAtual !== null &&
+      entrada?.nome === nomeFinal &&
+      c.storage.getItem(chaveAtual) === JSON.stringify(plano)
+    ) {
+      return;
+    }
     index = index.map((e) =>
       e.id === id ? { ...e, nome: nomeFinal, atualizadoEm: nowIso() } : e,
     );

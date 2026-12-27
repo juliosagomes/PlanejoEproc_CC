@@ -189,17 +189,24 @@ function emOrigens(origens: readonly string[], r: AtpRule): Trecho[] {
 }
 
 function comportamento(r: AtpRule, origens: readonly string[]): Trecho[] {
+  // Com várias origens, a frase já as listou em `emOrigens`; repetir a lista
+  // dobrava o tamanho da frase (e, com dezenas de origens, ela tomava o modal).
+  const varias = origens.length > 1;
   switch (r.comportamentoOrigem) {
     case '0':
-      return [t(' e sai de '), ...listaLocs(origens, 'e')];
+      return varias ? [t(' e sai desses localizadores')] : [t(' e sai de '), ...listaLocs(origens, 'e')];
     case '4':
-      return [t(' e sai de '), ...listaLocs(origens, 'e'), t(', se for localizador de sistema')];
+      return varias
+        ? [t(' e sai dos que forem localizador de sistema')]
+        : [t(' e sai de '), ...listaLocs(origens, 'e'), t(', se for localizador de sistema')];
     case '1':
       return [t(' e '), v('sai de todos os outros localizadores')];
     case '2':
       return [t(' e '), v('sai de todos os outros localizadores'), t(', exceto os de sistema e os fixos')];
     case '3':
-      return [t(' e '), v('continua também'), t(' em '), ...listaLocs(origens, 'e')];
+      return varias
+        ? [t(' e '), v('continua também'), t(' nesses localizadores')]
+        : [t(' e '), v('continua também'), t(' em '), ...listaLocs(origens, 'e')];
     default:
       return [t(' e '), falta('comportamento da origem', 'comportamento')];
   }

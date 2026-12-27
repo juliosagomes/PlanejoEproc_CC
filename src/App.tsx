@@ -10,7 +10,7 @@ import { BarraBusca } from '@/features/busca/components/BarraBusca';
 import { PaletaBusca, type ComandoBusca } from '@/features/busca/components/PaletaBusca';
 import { EdgePanel } from '@/features/canvas/components/EdgePanel';
 import { FlowCanvas } from '@/features/canvas/components/FlowCanvas';
-import { confirmarApagarSelecao } from '@/features/canvas/selecao';
+import { confirmarApagarSelecao, deleteValeNoQuadro } from '@/features/canvas/selecao';
 import { EntradaPanel } from '@/features/canvas/components/EntradaPanel';
 import { GrupoPanel } from '@/features/canvas/components/GrupoPanel';
 import { NotaPanel } from '@/features/canvas/components/NotaPanel';
@@ -243,10 +243,7 @@ function Editor() {
       if (e.key !== 'Delete') return;
       if (telaRef.current !== 'fluxo') return;
       if (useCanvasStore.getState().somenteLeitura) return;
-      const t = e.target as HTMLElement | null;
-      if (!t) return;
-      const tag = t.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || t.isContentEditable) return;
+      if (!deleteValeNoQuadro(e.target)) return;
       const store = useCanvasStore.getState();
       const nos = store.nodes.filter((n) => n.selected).length;
       const arestas = store.edges.filter((edge) => edge.selected).length;
@@ -423,9 +420,12 @@ function Editor() {
         const planoResult = PlanoSchema.safeParse(parsed);
         if (planoResult.success) {
           flushPersist();
-          importarPlano(planoResult.data);
+          const { id: importadoId } = importarPlano(planoResult.data);
           hidratarSetores(somenteLeitura);
-          loadPlanoAcao(planoResult.data);
+          // Relê do storage: hidratarSetores funde os setores do arquivo com os
+          // da unidade e regrava o plano com os ids novos. Carregar o objeto do
+          // arquivo traria os ids antigos, e o próximo save apagaria os setores.
+          loadPlanoAcao(loadPlano(importadoId));
           refreshPlanos();
           return;
         }

@@ -2353,6 +2353,31 @@ política de privacidade ao servidor e decidir quem paga e mantém o backend.
 
 ---
 
+## D-49 · Deduplicar o que o Eproc devolve pelo nome exato, não pela régua sem decoração
+
+**Decisão.** A sincronização deduplica a listagem dos Localizadores do Órgão (e
+as ações preferenciais) por `chaveExata`: o mesmo texto a menos de espaços e da
+forma Unicode. O casamento com o `<select>`, para anexar o id do Eproc, tenta a
+sigla exata primeiro e só cai para `semDecoracao` quando a régua aponta para um
+id só.
+
+**Por que.** A caça a bugs de dezembro/2026 achou, na lista real de 362
+localizadores de `listas_json/`, quatro pares de localizadores diferentes, com
+ids diferentes, que `semDecoracao` juntava ("🚨 URGENTE 🚨"/"URGENTE",
+"SISBAJUD - NEGATIVO"/"SISBAJUD-NEGATIVO", "🟢CEJUSC"/"[📌] CEJUSC",
+".🍌 Petição"/"PETIÇÃO"). A sincronização descartava um de cada par e o outro
+podia ficar com o id errado. A repetição que existe de fato na coleta é a mesma
+linha vinda de duas páginas, e essa a régua exata pega.
+
+**O que fica como estava.** O D-25 continua: anotações, sugestões e as cópias do
+mesmo localizador no quadro seguem com `semDecoracao`, de propósito, para casar
+"📝 Minutar" com "MINUTAR" no que o usuário digita.
+
+**O que precisaria mudar para evoluir.** Usar o `eprocId` como identidade onde
+ele existir, e só cair para o nome sem ele (sugestão S10-3 da caça a bugs).
+
+---
+
 
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.

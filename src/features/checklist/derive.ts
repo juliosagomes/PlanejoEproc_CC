@@ -4,7 +4,6 @@ import {
   rotuloDescarte,
   ehAtalho,
   nomeDaPonta,
-  ehRecursoRegra,
   regraDoSubitem,
   type AtpRule,
   type EdgeData,
@@ -271,9 +270,13 @@ export function deriveChecklist(
     const aImplantar = subs
       .map((s, idx) => ({ s, idx }))
       .filter(({ s }) => implantavel(s));
+    // Filhos da regra aninhada: tudo o que não tem regra própria. Um recurso de
+    // categoria Preferência ou Regra de ATP só com nome entra aqui também; se
+    // ficasse de fora, sumiria do checklist (o laço de baixo pula quando há
+    // aninhamento), levando a marcação junto.
     const comuns = subs
       .map((s, idx) => ({ s, idx }))
-      .filter(({ s }) => !ehRecursoRegra(s));
+      .filter(({ s }) => !regraDoSubitem(s));
     // Só faz sentido aninhar quando há uma regra e uma só; ver o cabeçalho.
     const aninhar = aImplantar.length === 1;
 

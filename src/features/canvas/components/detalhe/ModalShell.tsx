@@ -43,9 +43,10 @@ export function ModalShell({
     <fieldset
       ref={corpoRef}
       disabled={somenteLeitura}
-      className="px-5 py-4 flex flex-col gap-3.5 overflow-auto border-0 m-0 min-w-0"
-      // A frase da ATP ocupa altura fora da rolagem; sem descontá-la o rodapé sai da tela.
-      style={{ maxHeight: largo ? (faixa ? '58vh' : '68vh') : '60vh' }}
+      // O corpo ocupa o que sobra entre cabeçalho, frase e rodapé, e rola. Com
+      // uma altura fixa, uma frase longa (muitas origens) ou uma janela baixa
+      // empurravam o rodapé, com o "Concluído", para fora da tela.
+      className="px-5 py-4 flex flex-col gap-3.5 overflow-auto border-0 m-0 min-w-0 min-h-0 flex-1"
     >
       {children}
     </fieldset>
@@ -61,7 +62,7 @@ export function ModalShell({
         style={largo ? { width: 'min(940px, 94vw)' } : undefined}
       >
         <div
-          className="px-5 pt-4 pb-3 flex items-start gap-3 no-print"
+          className="px-5 pt-4 pb-3 flex items-start gap-3 no-print shrink-0"
           style={{ borderBottom: '1px solid var(--borda)' }}
         >
           <div
@@ -108,7 +109,10 @@ export function ModalShell({
 
         {faixa}
         {nav ? (
-          <div className="grid min-h-0" style={{ gridTemplateColumns: '190px minmax(0, 1fr)' }}>
+          <div
+            className="grid min-h-0 flex-1"
+            style={{ gridTemplateColumns: '190px minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)' }}
+          >
             {nav}
             {corpo}
           </div>
@@ -117,7 +121,7 @@ export function ModalShell({
         )}
 
         <div
-          className="px-5 py-3 flex items-center gap-2 no-print"
+          className="px-5 py-3 flex items-center gap-2 no-print shrink-0"
           style={{ borderTop: '1px solid var(--borda)' }}
         >
           <div className="text-xs text-texto-3">

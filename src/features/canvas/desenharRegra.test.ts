@@ -135,3 +135,33 @@ describe('desenharRegras na store', () => {
     expect(useCanvasStore.getState().nodes).toHaveLength(1);
   });
 });
+
+describe('regra de limpeza (caça a bugs, B03-3)', () => {
+  it('destino igual a uma das origens fica pendurada no localizador que permanece, sem seta de volta', () => {
+    const quadro = {
+      nodes: [{ id: 'nX', position: { x: 0, y: 0 }, data: { nome: 'CUMPRIMENTO' } }],
+      edges: [],
+      entradas: [],
+    } as unknown as QuadroDesenho;
+    const regra = {
+      numero: 55,
+      tipoOrigem: 'localizadores',
+      origens: ['PETIÇÃO', 'CUMPRIMENTO'],
+      destinos: ['CUMPRIMENTO'],
+      opcaoOrigens: 'AND',
+      tipoControle: 'Por Evento',
+      ativa: true,
+    } as unknown as RegraAtpUnidade;
+    let k = 0;
+    const d = planejarDesenho(quadro, [regra], { descarte: [], sistema: [], gerarId: (p: string) => `${p}${++k}` } as never);
+
+    expect(d.operacoes.novasArestas).toEqual([]);
+    expect(d.operacoes.penduradas).toHaveLength(1);
+    const p = d.operacoes.penduradas[0]!;
+    expect(p.nodeId).toBe('nX');
+    expect(p.regra.efeito).toBe('limpeza');
+    expect(p.regra.tira).toBe('PETIÇÃO');
+    // Não cria um nó PETIÇÃO só para servir de origem.
+    expect(d.operacoes.novosNos).toEqual([]);
+  });
+});

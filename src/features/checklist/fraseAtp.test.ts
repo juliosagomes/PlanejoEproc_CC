@@ -33,7 +33,23 @@ describe('fraseAtp', () => {
     const r: AtpRule = { implantar: false, outrasOrigens: ['B'], comportamentoOrigem: '3', trigger: { tipo: 'M' } };
     expect(texto(r)).toContain('em Ag. Contestação [falta “ou” ou “e”] em B vai para');
     expect(texto({ ...r, opcaoMultiplosLocalizadores: 'AND' })).toContain('ao mesmo tempo em Ag. Contestação e em B');
-    expect(texto({ ...r, opcaoMultiplosLocalizadores: 'OR' })).toContain('continua também em Ag. Contestação e B');
+    expect(texto({ ...r, opcaoMultiplosLocalizadores: 'OR' })).toContain('continua também nesses localizadores');
+  });
+
+  it('muitas origens aparecem uma vez só na frase (antes saíam duas vezes)', () => {
+    const outras = Array.from({ length: 30 }, (_, i) => `Origem ${i + 1}`);
+    for (const comportamentoOrigem of ['0', '3', '4'] as const) {
+      const r: AtpRule = {
+        implantar: false,
+        outrasOrigens: outras,
+        opcaoMultiplosLocalizadores: 'OR',
+        comportamentoOrigem,
+        trigger: { tipo: 'M' },
+      };
+      const frase = texto(r);
+      expect(frase.split('Origem 17').length - 1).toBe(1);
+      expect(frase).toContain('Ag. Contestação');
+    }
   });
 
   it('tempo no localizador e periodicidade', () => {
