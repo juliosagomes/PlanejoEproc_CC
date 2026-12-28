@@ -141,9 +141,14 @@ export function planejarDesenho(
   const aoLadoDe = (id: string): Position => {
     const base = nos.find((n) => n.id === id)?.position ?? entradas.find((e) => e.id === id)?.position;
     if (!base) return proximaLivre();
-    const k = vizinhos.get(id) ?? 0;
+    let k = vizinhos.get(id) ?? 0;
+    const vaga = () => ({ x: base.x + LARGURA_COLUNA, y: base.y + k * ALTURA_LINHA });
+    // O lugar pode já ter dono: o vizinho que a pessoa desenhou antes.
+    const ocupada = (p: Position) =>
+      nos.some((n) => Math.abs(n.position.x - p.x) < LARGURA_COLUNA / 2 && Math.abs(n.position.y - p.y) < ALTURA_LINHA / 2);
+    while (ocupada(vaga())) k += 1;
     vizinhos.set(id, k + 1);
-    return { x: base.x + LARGURA_COLUNA, y: base.y + k * ALTURA_LINHA };
+    return vaga();
   };
 
   const acharNo = (nome: string) =>

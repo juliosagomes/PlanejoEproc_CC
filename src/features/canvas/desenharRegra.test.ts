@@ -122,6 +122,15 @@ describe('nomes que só diferem no emoji (D-50)', () => {
     expect(d.efeitos.some((e) => e.tipo === 'aviso' && e.texto.includes('já tem "TRIAGEM"'))).toBe(true);
   });
 
+  it('o localizador novo não nasce em cima do que já está ao lado da origem', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(7, { destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(gemeos) },
+    );
+    expect(d.operacoes.novosNos[0]?.position).toEqual({ x: 320, y: 110 });
+  });
+
   it('de um para o outro é uma seta, e não regra de limpeza', () => {
     const d = planejarDesenho(
       comTriagem(),
