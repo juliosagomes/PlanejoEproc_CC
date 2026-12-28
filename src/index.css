@@ -452,24 +452,6 @@ body {
   .react-flow__node {
     font-size: 12px;
   }
-  /* O foco do teclado. No próprio item o contorno acompanharia a caixa do
-     ReactFlow, com cantos retos; no conteúdo, segue o desenho do cartão. */
-  .react-flow__node:focus-visible > * {
-    outline: 3px solid var(--destaque);
-    outline-offset: 3px;
-  }
-  .react-flow__edge:focus-visible > path:first-child {
-    stroke: var(--destaque);
-    stroke-width: 4;
-  }
-  .modal:focus {
-    outline: none;
-  }
-  /* O react-select esconde o texto digitado depois de escolher, contando com o
-     valor por baixo. Aqui o texto é o próprio valor, e o nome sumia do campo. */
-  .nome-localizador .rs__input {
-    opacity: 1 !important;
-  }
   .react-flow__handle {
     width: 8px;
     height: 8px;
@@ -1983,3 +1965,27 @@ body {
 .ligacao:hover { border-color: var(--borda-forte); background: var(--superficie-2); }
 .ligacao .alvo { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ligacao .res { display: block; font-weight: 400; color: var(--texto-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Foco do teclado ----------
+   Fora do `@layer` de propósito: lá dentro o Tailwind descarta a regra cujas
+   classes não aparecem no código, e as do ReactFlow e do react-select são
+   montadas pelas bibliotecas. */
+
+/* No próprio item o contorno acompanharia a caixa do ReactFlow, com cantos
+   retos; no conteúdo, segue o desenho do cartão. */
+.react-flow__node:focus-visible > * {
+  outline: 3px solid var(--destaque);
+  outline-offset: 3px;
+}
+.react-flow__edge:focus-visible > path:first-child {
+  stroke: var(--destaque);
+  stroke-width: 4;
+}
+.modal:focus {
+  outline: none;
+}
+/* O react-select esconde o texto digitado depois de escolher, contando com o
+   valor por baixo. Aqui o texto é o próprio valor, e o nome sumia do campo. */
+.nome-localizador .rs__input {
+  opacity: 1 !important;
+}
