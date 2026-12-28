@@ -674,7 +674,7 @@ describe('grupos no plano (D-31)', () => {
   });
 });
 
-describe('duas abas no mesmo navegador (D-52)', () => {
+describe('duas abas no mesmo navegador (D-53)', () => {
   beforeEach(() => {
     localStorage.clear();
     esquecerAtivoDaAba();

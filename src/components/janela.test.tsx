@@ -60,7 +60,7 @@ const abrir = () => {
   act(() => el('abrir').click());
 };
 
-describe('useJanela (D-51)', () => {
+describe('useJanela (D-52)', () => {
   it('leva o foco para dentro e o devolve a quem abriu', () => {
     act(() => raiz.render(<Tela />));
     abrir();

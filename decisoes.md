@@ -2407,7 +2407,7 @@ plano quando ele vem do catálogo, e comparar por ele.
 
 ---
 
-## D-51 · O teclado fica dentro da janela aberta
+## D-52 · O teclado fica dentro da janela aberta
 
 **Decisão.** Toda janela usa o hook `components/useJanela.ts`: o foco entra nela
 ao abrir, Tab dá a volta lá dentro, Esc fecha (menos com uma lista aberta) e o
@@ -2428,7 +2428,7 @@ apagar o hook.
 
 ---
 
-## D-52 · Cada aba lembra o plano que tem aberto
+## D-53 · Cada aba lembra o plano que tem aberto
 
 **Decisão.** O plano aberto fica na memória da aba. A chave de ativo do storage
 passa a dizer só qual foi o último aberto, para a próxima aba. Quando outra aba

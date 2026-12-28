@@ -79,7 +79,7 @@ function ctx(): Ctx | null {
 }
 
 /* ============================================================================
- * O plano aberto NESTA aba (decisoes.md#D-52)
+ * O plano aberto NESTA aba (decisoes.md#D-53)
  *
  * A chave de ativo do storage é uma só para o navegador inteiro. Lida a cada
  * uso, ela fazia uma aba do editor arrastar a outra: criar um plano na primeira

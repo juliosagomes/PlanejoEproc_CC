@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /* ============================================================================
- * O TECLADO DENTRO DE UMA JANELA (decisoes.md#D-51)
+ * O TECLADO DENTRO DE UMA JANELA (decisoes.md#D-52)
  *
  * As janelas do app são `div`s com `aria-modal`, e o navegador não faz nada com
  * isso: o foco continuava no botão que as abriu, o Tab andava pela tela de trás
