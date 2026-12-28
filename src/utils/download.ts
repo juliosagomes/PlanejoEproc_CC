@@ -14,9 +14,12 @@ export function safeFileName(raw: string, fallback: string): string {
 }
 
 export function downloadJson(filename: string, payload: unknown): void {
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {
-    type: 'application/json',
-  });
+  downloadTexto(filename, JSON.stringify(payload, null, 2));
+}
+
+/** Baixa o texto como está — serve à cópia de um plano que nem é JSON válido. */
+export function downloadTexto(filename: string, texto: string): void {
+  const blob = new Blob([texto], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

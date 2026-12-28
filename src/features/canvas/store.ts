@@ -34,7 +34,7 @@ import {
   type RegraSemMover,
 } from '@/domain';
 import { flushPlataforma } from '@/infra/plataforma';
-import { criarSavePlanoDebounced, planoVazio } from '@/infra/storage';
+import { criarSavePlanoDebounced, mesmoConteudo, planoVazio } from '@/infra/storage';
 import { uid } from '@/utils/uid';
 import type { OperacoesDesenho } from './desenharRegra';
 import {
@@ -244,6 +244,12 @@ interface CanvasActions {
 
   // Plano (domain) <-> store
   loadPlano: (plano: Plano) => void;
+  /**
+   * O **mesmo** plano, relido porque outra aba gravou. Ao contrário de
+   * `loadPlano`, não tira a seleção nem o realce: a pessoa está com o painel
+   * aberto, possivelmente digitando nele.
+   */
+  atualizarPlano: (plano: Plano) => void;
   getPlano: () => Plano;
 }
 
@@ -379,6 +385,23 @@ function semMembros(grupos: GrupoFlow[], ids: ReadonlySet<string>): GrupoFlow[] 
   );
 }
 
+/**
+ * Troca os itens da tela pelos relidos, guardando o que é só da tela (seleção,
+ * medidas) e a identidade dos que não mudaram.
+ */
+function reaproveitar<T extends { id: string }>(atuais: readonly T[], novos: readonly T[]): T[] {
+  const porId = new Map(atuais.map((i) => [i.id, i]));
+  return novos.map((novo) => {
+    const atual = porId.get(novo.id);
+    if (!atual) return novo;
+    const daTela = Object.fromEntries(
+      Object.entries(atual).filter(([k]) => CAMPOS_DE_TELA.has(k)),
+    );
+    const junto = { ...novo, ...daTela };
+    return mesmoConteudo(atual, junto) ? atual : junto;
+  });
+}
+
 function unicoSelecionado(
   nodes: FlowNode[],
   edges: FlowEdge[],
@@ -480,7 +503,19 @@ export const useCanvasStore = create<CanvasStore>()(
         type: 'pj',
         data: defaultEdgeData(),
       };
-      set((s) => ({ edges: rfAddEdge(novaAresta, s.edges) as FlowEdge[] }));
+      set((s) => {
+        const edges = rfAddEdge(novaAresta, s.edges) as FlowEdge[];
+        // O ReactFlow recusa a seta repetida (mesmas pontas e alças).
+        if (!edges.some((e) => e.id === novaAresta.id)) return { edges };
+        // A seta nova fica selecionada, como o nó novo: o painel que abre à
+        // direita é o dela. Com o do item anterior aberto, quem escolhia o tipo
+        // ali mudava uma seta pronta.
+        return {
+          ...semSelecaoNenhuma(s),
+          edges: comSelecao(edges, new Set([novaAresta.id])),
+          selectedId: novaAresta.id,
+        };
+      });
     },
 
     createNode: (position) => {
@@ -1034,6 +1069,27 @@ export const useCanvasStore = create<CanvasStore>()(
         entradas: flow.entradas,
         filtroFlags: [],
         selectedId: null,
+      });
+    },
+
+    atualizarPlano: (plano) => {
+      const s = get();
+      if (mesmoConteudo(flowParaPlano({ ...s, flags: plano.flags }), plano)) return;
+      const flow = planoParaFlow(plano);
+      const nodes = reaproveitar(s.nodes, flow.nodes);
+      const edges = reaproveitar(s.edges, flow.edges);
+      const grupos = reaproveitar(s.grupos, flow.grupos);
+      const notas = reaproveitar(s.notas, flow.notas);
+      const entradas = reaproveitar(s.entradas, flow.entradas);
+      set({
+        nodes,
+        edges,
+        planoNome: flow.planoNome,
+        flowMode: flow.flowMode,
+        grupos,
+        notas,
+        entradas,
+        selectedId: unicoSelecionado(nodes, edges, grupos, [...notas, ...entradas]),
       });
     },
 

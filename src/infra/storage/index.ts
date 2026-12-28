@@ -22,6 +22,14 @@ export {
   loadPlano,
   listPlanos,
   getAtivoId,
+  mesmoConteudo,
+  aoCriarPlanoNoSave,
+  esquecerAtivoDaAba,
+  // Planos que não puderam ser lidos
+  listarDanificados,
+  lerCopiaDanificada,
+  dispensarDanificados,
+  type PlanoDanificado,
   // Escrita
   savePlano,
   sobrescreverPlano,

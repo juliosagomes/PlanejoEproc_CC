@@ -113,6 +113,18 @@ describe('onConnect', () => {
     expect(e?.data).toEqual(defaultEdgeData());
   });
 
+  it('a seta nova fica selecionada no lugar do que estava', () => {
+    const s = useCanvasStore.getState();
+    const a = s.createNode({ x: 0, y: 0 });
+    const b = s.createNode({ x: 100, y: 0 });
+    expect(useCanvasStore.getState().selectedId).toBe(b);
+    s.onConnect({ source: a, target: b, sourceHandle: null, targetHandle: null });
+    const depois = useCanvasStore.getState();
+    expect(depois.selectedId).toBe(depois.edges[0]?.id);
+    expect(depois.edges[0]?.selected).toBe(true);
+    expect(depois.nodes.some((n) => n.selected)).toBe(false);
+  });
+
   it('ignora connection sem source ou target', () => {
     useCanvasStore.getState().onConnect({
       source: null,
@@ -629,6 +641,8 @@ describe('seleção múltipla (Card 7)', () => {
     const c = s.createNode({ x: 300, y: 80 });
     s.onConnect({ source: a, target: b, sourceHandle: null, targetHandle: null });
     s.onConnect({ source: b, target: c, sourceHandle: null, targetHandle: null });
+    // A seta nova nasce selecionada; aqui se parte de nada selecionado.
+    s.setSelectedId(null);
     return { a, b, c };
   };
   const selecionar = (ids: string[]) =>
@@ -1032,5 +1046,44 @@ describe('setFlags com a mesma lista (caça a bugs: duas abas em laço)', () => 
     const antes = useCanvasStore.getState().flags;
     useCanvasStore.getState().setFlags(JSON.parse(JSON.stringify(lista)));
     expect(useCanvasStore.getState().flags).toBe(antes);
+  });
+});
+
+describe('atualizarPlano: o mesmo plano, gravado por outra aba', () => {
+  const montar = () => {
+    const s = useCanvasStore.getState();
+    const a = s.createNode({ x: 0, y: 0 });
+    const b = s.createNode({ x: 100, y: 0 });
+    s.updateNode(a, { nome: 'Minutar' });
+    s.setSelectedId(a);
+    return { a, b };
+  };
+
+  it('o que mudou lá entra, e a seleção daqui fica', () => {
+    const { a, b } = montar();
+    const outro = structuredClone(useCanvasStore.getState().getPlano());
+    outro.nodes.find((n) => n.id === b)!.data.nome = 'Assinar';
+    const noA = useCanvasStore.getState().nodes.find((n) => n.id === a);
+    useCanvasStore.getState().atualizarPlano(outro);
+    const depois = useCanvasStore.getState();
+    expect(depois.selectedId).toBe(a);
+    expect(depois.nodes.find((n) => n.id === b)?.data.nome).toBe('Assinar');
+    // Quem não mudou continua o mesmo objeto.
+    expect(depois.nodes.find((n) => n.id === a)).toBe(noA);
+  });
+
+  it('o item selecionado que sumiu lá sai da seleção', () => {
+    const { a } = montar();
+    const outro = structuredClone(useCanvasStore.getState().getPlano());
+    outro.nodes = outro.nodes.filter((n) => n.id !== a);
+    useCanvasStore.getState().atualizarPlano(outro);
+    expect(useCanvasStore.getState().selectedId).toBeNull();
+  });
+
+  it('nada mudou, nada se troca', () => {
+    montar();
+    const antes = useCanvasStore.getState().nodes;
+    useCanvasStore.getState().atualizarPlano(structuredClone(useCanvasStore.getState().getPlano()));
+    expect(useCanvasStore.getState().nodes).toBe(antes);
   });
 });

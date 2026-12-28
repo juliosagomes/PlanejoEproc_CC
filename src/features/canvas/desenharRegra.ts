@@ -10,7 +10,7 @@ import {
   type RegraSemMover,
   type Subitem,
 } from '@/domain';
-import { chaveNome } from '@/features/painel/presencaRegras';
+import { chaveExata, chaveNome, reguaDeNomes, type MesmoLocalizador } from '@/infra/eproc/nomeLocalizador';
 import { regraDoEproc } from './conferirRegra';
 
 /* ============================================================================
@@ -80,6 +80,8 @@ export interface ContextoDesenho {
   descarte: readonly string[];
   /** Nomes de localizadores de sistema no catálogo da unidade (D-23). */
   sistema: readonly string[];
+  /** A régua de "mesmo localizador" da unidade (D-50). Sem ela, vale a folgada. */
+  mesmo?: MesmoLocalizador;
   gerarId: (prefixo: string) => string;
 }
 
@@ -124,7 +126,7 @@ export function planejarDesenho(
   const entradas = [...quadro.entradas];
   const arestas = quadro.edges.map((e) => ({ id: e.id, source: e.source, target: e.target }));
   const jaDesenhadas = regrasNoQuadro(quadro);
-  const sistema = new Set(ctx.sistema.map(chaveNome));
+  const mesmo = ctx.mesmo ?? reguaDeNomes(ctx.sistema, regras.flatMap(nomesDaRegra));
 
   const maxX = Math.max(0, ...quadro.nodes.map((n) => n.position.x), ...quadro.entradas.map((e) => e.position.x));
   const minY = Math.min(...[...quadro.nodes, ...quadro.entradas].map((n) => n.position.y), 0);
@@ -144,16 +146,24 @@ export function planejarDesenho(
     return { x: base.x + LARGURA_COLUNA, y: base.y + k * ALTURA_LINHA };
   };
 
-  const acharNo = (nome: string) => nos.find((n) => chaveNome(n.nome) === chaveNome(nome));
+  const acharNo = (nome: string) =>
+    nos.find((n) => chaveExata(n.nome) === chaveExata(nome)) ?? nos.find((n) => mesmo(n.nome, nome));
   const garantirNo = (nome: string, perto?: string): string => {
     const achado = acharNo(nome);
     if (achado) return achado.id;
     const id = ctx.gerarId('n');
     const position = perto ? aoLadoDe(perto) : proximaLivre();
-    const ehSistema = sistema.has(chaveNome(nome));
+    const ehSistema = ctx.sistema.some((s) => mesmo(s, nome));
+    const parecido = nos.find((n) => chaveNome(n.nome) === chaveNome(nome));
     nos.push({ id, nome, position });
     op.novosNos.push({ id, position, nome, sistema: ehSistema });
     efeitos.push({ tipo: 'novo', texto: `Localizador "${nome}" entra no plano${ehSistema ? ', de sistema' : ', já marcado como criado'}.` });
+    if (parecido) {
+      efeitos.push({
+        tipo: 'aviso',
+        texto: `O plano já tem "${parecido.nome}", de nome parecido. Na unidade são localizadores diferentes, por isso "${nome}" entra à parte.`,
+      });
+    }
     return id;
   };
 
@@ -176,7 +186,7 @@ export function planejarDesenho(
     const ficaEm =
       regra.tipoOrigem === 'localizadores' &&
       destinosReais.length > 0 &&
-      destinosReais.every((d) => regra.origens.some((o) => chaveNome(o) === chaveNome(d)))
+      destinosReais.every((d) => regra.origens.some((o) => chaveExata(o) === chaveExata(d)))
         ? (destinosReais[0] as string)
         : null;
     if (regra.tipoOrigem !== 'todos' && candidatas.length > 0) {
@@ -218,7 +228,7 @@ export function planejarDesenho(
     };
 
     if (ficaEm !== null) {
-      const tiradas = regra.origens.filter((o) => !reais.some((d) => chaveNome(d) === chaveNome(o)));
+      const tiradas = regra.origens.filter((o) => !reais.some((d) => chaveExata(d) === chaveExata(o)));
       op.penduradas.push({
         nodeId: origemId,
         regra: {

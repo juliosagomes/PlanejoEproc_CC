@@ -6,6 +6,7 @@ import {
   type TipoDataControle,
 } from '@/domain';
 import { POLOS_PETICAO, STATUS_PROCESSO } from '@/data';
+import { NumeroInput } from '@/components/NumeroInput';
 import { SeletorComConjuntos } from '@/features/conjuntos/components/SeletorComConjuntos';
 import { Field } from './pecas';
 
@@ -22,11 +23,21 @@ import { Field } from './pecas';
  * Troca o tipo de controle levando o que as duas variantes têm em comum. Sem
  * isso, corrigir "Por Evento" para "Por Evento OU Tipo de Petição OU
  * Documento" apagaria a lista de eventos já escolhida.
+ *
+ * `deixado` é o que este tipo tinha da última vez que esteve selecionado: volta
+ * inteiro, com o que é comum aos dois na versão mais nova.
  */
 export function trocarTipoControle(
   atual: AtpTrigger | undefined,
   tipo: TipoControle,
+  deixado?: AtpTrigger,
 ): AtpTrigger {
+  const levado = levarOComum(atual, tipo);
+  // Mesmo `tipo` dos dois lados, então a junção continua sendo uma das variantes.
+  return deixado?.tipo === tipo ? ({ ...deixado, ...levado } as AtpTrigger) : levado;
+}
+
+function levarOComum(atual: AtpTrigger | undefined, tipo: TipoControle): AtpTrigger {
   const eventos =
     atual && (atual.tipo === 'A' || atual.tipo === 'E') && atual.eventoIds
       ? { eventoIds: atual.eventoIds }
@@ -73,10 +84,6 @@ interface GatilhoCamposProps {
   setTrigger: (t: AtpTrigger) => void;
 }
 
-function numero(texto: string): number | undefined {
-  return texto === '' ? undefined : Number(texto);
-}
-
 interface DiasProps {
   rotulo: string;
   dias: number | undefined;
@@ -89,12 +96,11 @@ function Dias({ rotulo, dias, setDias, uteis }: DiasProps) {
   return (
     <div className="flex items-end gap-4">
       <Field label={rotulo} className="w-56">
-        <input
-          className="input"
-          type="number"
-          min={0}
-          value={dias ?? ''}
-          onChange={(e) => setDias(numero(e.target.value))}
+        <NumeroInput
+          valor={dias}
+          onChange={setDias}
+          erro="Use um número inteiro de dias, sem sinal."
+          aria-label={rotulo}
         />
       </Field>
       {uteis && (
@@ -264,20 +270,19 @@ export function GatilhoCampos({ trigger, setTrigger }: GatilhoCamposProps) {
           )}
           {t.tipoData === 'M' && (
             <Field label="Data Controle (dia do mês)">
-              <input
-                className="input"
-                type="number"
-                min={1}
-                max={31}
-                value={t.diaMes ?? ''}
-                onChange={(e) => {
-                  const dia = numero(e.target.value);
+              <NumeroInput
+                valor={t.diaMes}
+                onChange={(dia) =>
                   setTrigger({
                     tipo: 'D',
                     tipoData: 'M',
                     ...(dia != null ? { diaMes: dia } : {}),
-                  });
-                }}
+                  })
+                }
+                min={1}
+                max={31}
+                erro="Use um dia de 1 a 31."
+                aria-label="Data Controle (dia do mês)"
               />
             </Field>
           )}

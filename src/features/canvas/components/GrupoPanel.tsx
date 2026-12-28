@@ -4,6 +4,7 @@ import { PanelHeader } from '@/components/PanelHeader';
 import { cn } from '@/utils/cn';
 import type { GrupoFlow } from '../grupoMudancas';
 import { useIrParaNo } from '../irParaNo';
+import { confirmarDesfazerGrupo } from '../selecao';
 import { useCanvasStore } from '../store';
 
 interface GrupoPanelProps {
@@ -28,7 +29,9 @@ export function GrupoPanel({ grupo }: GrupoPanelProps) {
             <button
               type="button"
               className="btn btn-sm btn-ghost"
-              onClick={() => removerGrupo(grupo.id)}
+              onClick={() => {
+                if (confirmarDesfazerGrupo(grupo.id, useCanvasStore.getState().edges)) removerGrupo(grupo.id);
+              }}
               title="Desfaz a moldura; os localizadores ficam onde estão"
             >
               <Icon.Trash /> Desfazer grupo

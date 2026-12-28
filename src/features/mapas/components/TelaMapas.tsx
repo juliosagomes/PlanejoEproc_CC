@@ -43,7 +43,6 @@ export function TelaMapas({ onVerNoFluxo, onIrParaFluxo }: Props) {
           <h2>Mapas descritivos</h2>
           {!somenteLeitura && (
             <MenuSuspenso
-              lado="direita"
               largura={290}
               className="btn btn-sm btn-accent"
               gatilho={

@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   COMPORTAMENTOS_ORIGEM,
   OPCOES_MULTIPLOS_LOCALIZADORES,
   estadoBlocosAtp,
   type AtpRule,
+  type AtpTrigger,
   type ComportamentoOrigem,
   type EfeitoSemMover,
   type OpcaoMultiplosLocalizadores,
@@ -145,6 +146,14 @@ export function AtpModal({
   const estado = estadoBlocosAtp(r);
   const pendente = (alvo: string) => estado.pendencias.some((p) => p.alvo === alvo);
   const trechos = fraseAtp(r, { origem, destino, pendurada });
+  // O que cada tipo de controle tinha antes de ser trocado. O Eproc guarda um só
+  // e o plano também, mas trocar para olhar e voltar não pode custar os eventos
+  // já escolhidos. Vale enquanto a janela está aberta.
+  const deixados = useRef(new Map<TipoControle, AtpTrigger>());
+  const trocarTipo = (tipo: TipoControle) => {
+    if (r.trigger) deixados.current.set(r.trigger.tipo, r.trigger);
+    setR({ trigger: trocarTipoControle(r.trigger, tipo, deixados.current.get(tipo)) });
+  };
   const [copiada, setCopiada] = useState(false);
   const copiar = () => {
     void navigator.clipboard?.writeText(fraseTexto(trechos)).then(() => {
@@ -290,7 +299,7 @@ export function AtpModal({
               onChange={(e) => {
                 const tipo = e.target.value as TipoControle | '';
                 if (!tipo) return;
-                setR({ trigger: trocarTipoControle(r.trigger, tipo) });
+                trocarTipo(tipo);
               }}
             >
               <option value="">— selecione —</option>

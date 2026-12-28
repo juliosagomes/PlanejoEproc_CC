@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RegraAtpUnidade } from '@/domain';
+import { reguaDeNomes } from '@/infra/eproc/nomeLocalizador';
 import { conferirRegra, regraDoEproc } from './conferirRegra';
 
 const r182: RegraAtpUnidade = {
@@ -43,5 +44,14 @@ describe('conferirRegra (D-46)', () => {
     const c = conferirRegra({ ...r182, detalhe: undefined }, undefined, { ...pontas, destino: 'Outro' });
     expect(c.comDetalhe).toBe(false);
     expect(c.pontas).toEqual(['No Eproc o destino é Vista Laudo ➡️ MP ⏳ E 🟢Sistema AJ.']);
+  });
+
+  it('ponta em outro localizador de nome parecido é divergência (D-50)', () => {
+    const mesmo = reguaDeNomes(['🔔 TRIAGEM 🔔', 'TRIAGEM']);
+    const regra = { ...r182, destinos: ['🔔 TRIAGEM 🔔', 'TRIAGEM'] };
+    const r = regraDoEproc(regra, undefined, { ...pontas, destino: 'TRIAGEM' }, mesmo);
+    expect(r.outrosDestinos).toEqual(['🔔 TRIAGEM 🔔']);
+    const c = conferirRegra({ ...regra, destinos: ['🔔 TRIAGEM 🔔'] }, undefined, { ...pontas, destino: 'TRIAGEM' }, mesmo);
+    expect(c.pontas).toEqual(['No Eproc o destino é 🔔 TRIAGEM 🔔.']);
   });
 });

@@ -43,9 +43,20 @@ const vazia = (lista: readonly string[] | undefined) => !lista || lista.length =
 const semEntidade = (t: { restringirA?: string; entidade?: string }) =>
   t.restringirA === 'S' && !t.entidade?.trim();
 
+/** Número de dias que o Eproc aceita: inteiro, de zero para cima. */
+export function diasValidos(n: number | undefined): n is number {
+  return n !== undefined && Number.isInteger(n) && n >= 0;
+}
+
+/** Dia do mês: inteiro de 1 a 31. */
+export function diaMesValido(n: number | undefined): n is number {
+  return n !== undefined && Number.isInteger(n) && n >= 1 && n <= 31;
+}
+
 /**
  * O campo principal do tipo de controle que ainda está em branco. "Por Ação
- * Manual" não tem nenhum: a descrição é opcional na tela.
+ * Manual" não tem nenhum: a descrição é opcional na tela. Número que não existe
+ * (dia 45, um dia e meio), gravado antes de o campo recusá-lo, conta como falta.
  */
 export function faltaNoGatilho(t: AtpTrigger): string | undefined {
   switch (t.tipo) {
@@ -64,16 +75,16 @@ export function faltaNoGatilho(t: AtpTrigger): string | undefined {
     case 'D':
       if (!t.tipoData) return 'quando a regra roda';
       if (t.tipoData === 'D' && !t.data) return 'data';
-      if (t.tipoData === 'M' && t.diaMes == null) return 'dia do mês';
+      if (t.tipoData === 'M' && !diaMesValido(t.diaMes)) return 'dia do mês';
       if (t.tipoData === 'S' && !t.diaSemana) return 'dia da semana';
       return undefined;
     case 'L':
-      return t.dias == null ? 'quantos dias no localizador' : undefined;
+      return diasValidos(t.dias) ? undefined : 'quantos dias no localizador';
     case 'S':
       if (!t.statusId) return 'situação';
-      return t.dias == null ? 'quantos dias na situação' : undefined;
+      return diasValidos(t.dias) ? undefined : 'quantos dias na situação';
     case 'V':
-      return t.dias == null ? 'quantos dias sem movimentação' : undefined;
+      return diasValidos(t.dias) ? undefined : 'quantos dias sem movimentação';
     case 'M':
       return undefined;
   }

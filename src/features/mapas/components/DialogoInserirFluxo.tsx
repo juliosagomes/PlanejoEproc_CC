@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { ehAtalho, type BlocoFluxo } from '@/domain';
 import { useSetoresStore } from '@/features/setores/store';
 import { getAtivoId, listPlanos } from '@/infra/storage';
@@ -41,16 +42,17 @@ export function DialogoInserirFluxo({ onInserir, onFechar }: Props) {
     onInserir(desenharBloco(plano, planoId, [...marcados], fora, setores, new Date().toISOString()));
   };
 
+  const janelaRef = useJanela(true, onFechar);
   return (
     <>
       <div className="scrim no-print" onClick={onFechar} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"
         aria-label="Inserir desenho do fluxo"
         style={{ width: 'min(520px, 94vw)' }}
-        onKeyDown={(e) => e.key === 'Escape' && onFechar()}
       >
         <div className="px-5 pt-4 pb-3 flex items-start gap-3" style={{ borderBottom: '1px solid var(--borda)' }}>
           <div className="flex-1">

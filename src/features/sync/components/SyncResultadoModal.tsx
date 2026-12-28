@@ -1,4 +1,5 @@
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { useSyncStore } from '../store';
 
 interface SyncResultadoModalProps {
@@ -18,6 +19,7 @@ export function SyncResultadoModal({ onFechar }: SyncResultadoModalProps) {
   const ultimoPull = useSyncStore((s) => s.ultimoPull);
   const ultimoPush = useSyncStore((s) => s.ultimoPush);
 
+  const janelaRef = useJanela(!!ultimoErro || !!ultimoPull || !!ultimoPush, onFechar);
   if (!ultimoErro && !ultimoPull && !ultimoPush) return null;
 
   const falhou = ultimoErro !== null;
@@ -26,6 +28,7 @@ export function SyncResultadoModal({ onFechar }: SyncResultadoModalProps) {
     <>
       <div className="scrim no-print" onClick={onFechar} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"

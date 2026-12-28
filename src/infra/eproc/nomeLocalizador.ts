@@ -61,6 +61,72 @@ export function semDecoracao(texto: string): string {
     .toUpperCase();
 }
 
+/** Régua folgada de "mesmo nome": sem emoji, acento, pontuação e caixa. O invisível fica. */
+export function chaveNome(nome: string): string {
+  return semDecoracao(nome) || nome.trim();
+}
+
+/** Igual a menos de espaço, caixa, acento e forma do emoji. Emoji e pontuação contam. */
+function chaveQuaseExata(nome: string): string {
+  return nome
+    .normalize('NFKD')
+    .replace(/[\p{M}\s\u{200D}\u{FE0F}\u{1F3FB}-\u{1F3FF}]+/gu, '')
+    .toUpperCase();
+}
+
+export type MesmoLocalizador = (a: string, b: string) => boolean;
+
+/**
+ * "Estes dois nomes são o mesmo localizador?", sabendo quais existem na unidade
+ * (decisoes.md#D-50).
+ *
+ * `chaveNome` sozinha responde sim para "🔔 TRIAGEM 🔔" e "TRIAGEM", que na
+ * unidade são dois. Exigir o texto exato também erra: quem planeja escreve
+ * "Minutar" para "📝 Minutar". A lista da unidade desempata: a régua folgada
+ * vale enquanto só um localizador atende por aquele nome. Havendo dois, o nome
+ * precisa ser o de um deles, a menos de espaço e caixa.
+ *
+ * `daUnidade` são os nomes do catálogo. `citados`, os que as regras escrevem: só
+ * contam quando o catálogo não tem o mesmo nome com outro espaçamento.
+ */
+export function reguaDeNomes(
+  daUnidade: Iterable<string>,
+  citados: Iterable<string> = [],
+): MesmoLocalizador {
+  const cache = new Map<string, { exata: string; quase: string; folgada: string }>();
+  const chaves = (nome: string) => {
+    let c = cache.get(nome);
+    if (!c) {
+      c = { exata: chaveExata(nome), quase: chaveQuaseExata(nome), folgada: chaveNome(nome) };
+      cache.set(nome, c);
+    }
+    return c;
+  };
+
+  const existentes = new Map<string, Set<string>>();
+  const quaseExatas = new Set<string>();
+  const registrar = (nome: string) => {
+    const c = chaves(nome);
+    const grupo = existentes.get(c.folgada) ?? new Set<string>();
+    grupo.add(c.exata);
+    existentes.set(c.folgada, grupo);
+    quaseExatas.add(c.quase);
+  };
+  for (const nome of daUnidade) registrar(nome);
+  for (const nome of citados) if (!quaseExatas.has(chaves(nome).quase)) registrar(nome);
+
+  return (a, b) => {
+    const x = chaves(a);
+    const y = chaves(b);
+    if (x.exata === y.exata) return true;
+    if (x.folgada !== y.folgada) return false;
+    const grupo = existentes.get(x.folgada);
+    if (!grupo || grupo.size < 2) return true;
+    if (grupo.has(x.exata) && grupo.has(y.exata)) return false;
+    return x.quase === y.quase;
+  };
+}
+
 export interface SiglaNome {
   sigla: string;
   nome: string;

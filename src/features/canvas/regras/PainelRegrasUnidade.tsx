@@ -2,7 +2,7 @@ import { useMemo, useState, type DragEvent } from 'react';
 import { ehAtalho, nomeEfetivo, type RegraAtpUnidade } from '@/domain';
 import { Icon } from '@/components/Icon';
 import { useUnidadeStore } from '@/features/catalogo/storeUnidade';
-import { chaveNome } from '@/features/painel/presencaRegras';
+import { useReguaDaUnidade } from '@/features/catalogo/reguaLocalizador';
 import { semDecoracao } from '@/infra/eproc/nomeLocalizador';
 import { cn } from '@/utils/cn';
 import { nomesDaRegra, regrasNoQuadro } from '../desenharRegra';
@@ -20,6 +20,7 @@ export function PainelRegrasUnidade() {
   const alternar = useRegrasQuadroStore((s) => s.alternarPainel);
   const prever = useRegrasQuadroStore((s) => s.prever);
   const catalogo = useUnidadeStore((s) => s.catalogo);
+  const mesmo = useReguaDaUnidade();
   const nodes = useCanvasStore((s) => s.nodes);
   const edges = useCanvasStore((s) => s.edges);
   const somenteLeitura = useCanvasStore((s) => s.somenteLeitura);
@@ -28,9 +29,11 @@ export function PainelRegrasUnidade() {
   const regras = useMemo(() => catalogo?.regrasAtp ?? [], [catalogo]);
   const feitas = useMemo(() => regrasNoQuadro({ nodes, edges }), [nodes, edges]);
   const doPlano = useMemo(() => {
-    const chaves = new Set(nodes.filter((n) => !ehAtalho(n)).map((n) => chaveNome(nomeEfetivo(nodes, n.id))));
-    return new Set(regras.filter((r) => nomesDaRegra(r).some((n) => chaves.has(chaveNome(n)))).map((r) => r.numero));
-  }, [nodes, regras]);
+    const nomes = [...new Set(nodes.filter((n) => !ehAtalho(n)).map((n) => nomeEfetivo(nodes, n.id)))];
+    return new Set(
+      regras.filter((r) => nomesDaRegra(r).some((n) => nomes.some((x) => mesmo(x, n)))).map((r) => r.numero),
+    );
+  }, [nodes, regras, mesmo]);
 
   const alvo = semDecoracao(busca);
   const visiveis = regras.filter((r) => {

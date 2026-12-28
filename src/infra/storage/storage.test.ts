@@ -4,15 +4,20 @@ import { setEscopo } from './escopo';
 import {
   BACKUP_KEY_PREFIX,
   LEGACY_KEY,
+  aoCriarPlanoNoSave,
   criarPlano,
   criarSavePlanoDebounced,
+  dispensarDanificados,
   duplicarPlano,
+  esquecerAtivoDaAba,
   excluirPlano,
   excluirTodosPlanos,
   getActivePlanKey,
   getAtivoId,
   importarPlano,
   importarPlanos,
+  lerCopiaDanificada,
+  listarDanificados,
   listPlanos,
   loadPlano,
   planoVazio,
@@ -666,5 +671,88 @@ describe('grupos no plano (D-31)', () => {
     };
     savePlano(original);
     expect(loadPlano().grupos).toEqual(original.grupos);
+  });
+});
+
+describe('duas abas no mesmo navegador (D-52)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    esquecerAtivoDaAba();
+    setEscopo({ tipo: 'local' });
+  });
+  /** O que outra aba faz com o storage, sem passar pela memória desta. */
+  const outraAbaAbre = (id: string) => localStorage.setItem(ACTIVE_KEY, id);
+
+  it('criar ou abrir um plano na outra aba não troca o desta', () => {
+    const meu = criarPlano('Meu').id;
+    const dela = criarPlano('Dela').id;
+    setAtivo(meu);
+    outraAbaAbre(dela);
+    expect(getAtivoId()).toBe(meu);
+    savePlano(planoExemplo('Meu mudado'));
+    expect(loadPlano(dela).planoNome).toBe('Dela');
+    expect(loadPlano(meu).planoNome).toBe('Meu mudado');
+  });
+
+  it('aba nova abre o último plano aberto', () => {
+    criarPlano('Um');
+    const dois = criarPlano('Dois').id;
+    esquecerAtivoDaAba();
+    expect(getAtivoId()).toBe(dois);
+  });
+
+  it('se a outra aba apaga o plano desta, o que ficou aqui não cai em cima de outro', () => {
+    const meu = criarPlano('Meu').id;
+    const outro = criarPlano('Outro').id;
+    setAtivo(meu);
+    const indice = JSON.parse(localStorage.getItem(INDEX_KEY)!);
+    localStorage.setItem(INDEX_KEY, JSON.stringify(indice.filter((e: { id: string }) => e.id !== meu)));
+    localStorage.removeItem(getPlanKey(meu));
+    outraAbaAbre(outro);
+    savePlano(planoExemplo('Meu'));
+    expect(loadPlano(outro).planoNome).toBe('Outro');
+    expect(listPlanos()).toHaveLength(2);
+  });
+
+  it('plano igual com as chaves noutra ordem não é regravado', () => {
+    criarPlano('X');
+    savePlano(planoExemplo('X'));
+    const { nodes, edges, ...resto } = planoExemplo('X');
+    const set = vi.spyOn(Storage.prototype, 'setItem');
+    savePlano({ edges, nodes, ...resto } as Plano);
+    const gravadas = set.mock.calls.map(([k]) => k).filter((k) => k.startsWith('planejoeproc:'));
+    set.mockRestore();
+    expect(gravadas).toEqual([]);
+  });
+
+  it('avisa quando o primeiro save cria o plano', () => {
+    const ouvinte = vi.fn();
+    const parar = aoCriarPlanoNoSave(ouvinte);
+    savePlano(planoExemplo());
+    savePlano(planoExemplo('Outro nome'));
+    parar();
+    expect(ouvinte).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('aviso de plano danificado', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    esquecerAtivoDaAba();
+    setEscopo({ tipo: 'local' });
+  });
+
+  it('fica registrado com o nome e a cópia, até ser dispensado', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { id } = criarPlano('Perícias');
+    localStorage.setItem(getPlanKey(id), '{"cortado');
+    expect(loadPlano(id).nodes).toEqual([]);
+    const lista = listarDanificados();
+    expect(lista.map((d) => d.nome)).toEqual(['Perícias']);
+    expect(lerCopiaDanificada(lista[0]!.copiaKey)).toBe('{"cortado');
+    dispensarDanificados();
+    expect(listarDanificados()).toEqual([]);
+    expect(lerCopiaDanificada(lista[0]!.copiaKey)).toBe('{"cortado');
+    vi.restoreAllMocks();
   });
 });

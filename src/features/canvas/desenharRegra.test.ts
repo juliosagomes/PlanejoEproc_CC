@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { RegraAtpUnidade } from '@/domain';
+import { reguaDeNomes } from '@/infra/eproc/nomeLocalizador';
 import { setEscopo } from '@/infra/storage';
 import { planejarDesenho, type QuadroDesenho } from './desenharRegra';
 import { cancelPersist, useCanvasStore } from './store';
@@ -96,6 +97,49 @@ describe('planejarDesenho (D-47)', () => {
     ]);
     expect(d.operacoes.novasArestas).toHaveLength(2);
     expect(d.operacoes.recursos).toHaveLength(1);
+  });
+});
+
+describe('nomes que só diferem no emoji (D-50)', () => {
+  const gemeos = ['🔔 TRIAGEM 🔔', 'TRIAGEM'];
+  const comTriagem = (): QuadroDesenho => ({
+    nodes: [
+      { id: 'laudo', position: { x: 0, y: 0 }, data: { nome: 'Ag. Laudo Pericial ⏳' } },
+      { id: 'tri', position: { x: 300, y: 0 }, data: { nome: 'TRIAGEM' } },
+    ],
+    edges: [],
+    entradas: [],
+  });
+
+  it('a regra vai para o localizador dela, e a prévia avisa do parecido', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(7, { destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(gemeos) },
+    );
+    expect(d.operacoes.novosNos.map((n) => n.nome)).toEqual(['🔔 TRIAGEM 🔔']);
+    expect(d.operacoes.novasArestas[0]?.target).toBe(d.operacoes.novosNos[0]?.id);
+    expect(d.efeitos.some((e) => e.tipo === 'aviso' && e.texto.includes('já tem "TRIAGEM"'))).toBe(true);
+  });
+
+  it('de um para o outro é uma seta, e não regra de limpeza', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(8, { origens: ['TRIAGEM'], destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(gemeos) },
+    );
+    expect(d.operacoes.penduradas).toEqual([]);
+    expect(d.operacoes.novasArestas).toEqual([expect.objectContaining({ source: 'tri' })]);
+  });
+
+  it('com um só na unidade, reaproveita o nó escrito sem o emoji', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(9, { destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(['🔔 TRIAGEM 🔔']) },
+    );
+    expect(d.operacoes.novosNos).toEqual([]);
+    expect(d.operacoes.novasArestas[0]?.target).toBe('tri');
   });
 });
 

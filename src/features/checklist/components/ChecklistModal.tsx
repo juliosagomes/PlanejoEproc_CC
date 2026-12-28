@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { useCanvasStore } from '@/features/canvas/store';
 import { cn } from '@/utils/cn';
 import {
@@ -45,6 +46,7 @@ export function ChecklistModal({ open, onClose }: ChecklistModalProps) {
   );
   const { total, done } = contarChecklist(groups);
 
+  const janelaRef = useJanela(open, onClose);
   if (!open) return null;
 
   const copiarMd = async () => {
@@ -69,7 +71,7 @@ export function ChecklistModal({ open, onClose }: ChecklistModalProps) {
   return (
     <>
       <div className="scrim no-print" onClick={onClose} />
-      <div className="modal" role="dialog" aria-modal="true">
+      <div ref={janelaRef} className="modal" role="dialog" aria-modal="true">
         <div
           className="px-5 pt-4 pb-3 flex items-start gap-3 no-print"
           style={{ borderBottom: '1px solid var(--borda)' }}

@@ -43,9 +43,10 @@ export interface AnotacaoRecurso {
 export interface AnotacoesCatalogo {
   version: AnotacoesCatalogoVersion;
   /**
-   * Chave: `${tipo}|${forma canônica do nome}`, montada por `chaveAnotacao`
-   * (`infra/catalogo/chaveAnotacao.ts` — a canonização depende de
-   * `semDecoracao`, que é de infra).
+   * Chave: `${tipo}|${nome}`, montada por `chaveAnotacao`
+   * (`infra/catalogo/chaveAnotacao.ts`, que depende das réguas de nome de
+   * infra). Localizador entra com o nome exato; até a 0.16 era a forma sem
+   * emoji nem pontuação, e essas chaves continuam sendo lidas.
    *
    * Chaveado por **nome**, e não por id, e é isso que faz a anotação
    * sobreviver: o XLS não traz id estável, e `eprocId` é opcional nos itens

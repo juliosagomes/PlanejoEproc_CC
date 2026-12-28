@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 
 interface ModalShellProps {
   titulo: string;
@@ -37,6 +38,7 @@ export function ModalShell({
   corpoRef,
   children,
 }: ModalShellProps) {
+  const janelaRef = useJanela(true, onClose);
   const corpo = (
     // `fieldset[disabled]` alcança todo controle aninhado, inclusive os
     // `react-select` dos catálogos — um lugar só para desligar o modal.
@@ -56,9 +58,11 @@ export function ModalShell({
     <>
       <div className="scrim no-print" onClick={onClose} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"
+        aria-label={`Detalhamento de ${subtitulo}: ${titulo}`}
         style={largo ? { width: 'min(940px, 94vw)' } : undefined}
       >
         <div

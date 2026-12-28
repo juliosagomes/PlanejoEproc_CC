@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { RegraAtpUnidade } from '@/domain';
 import { useCanvasStore } from '@/features/canvas/store';
+import { useReguaDaUnidade } from '@/features/catalogo/reguaLocalizador';
 import { useUnidadeStore } from '@/features/catalogo/storeUnidade';
 import { useDescarteStore } from '@/features/descarte/store';
 import { semDecoracao } from '@/infra/eproc/nomeLocalizador';
@@ -26,9 +27,13 @@ const ROTULO_SELO: Record<EstadoPresenca, string> = {
 export function RegrasAtpAba() {
   const catalogo = useUnidadeStore((s) => s.catalogo);
   const descarte = useDescarteStore((s) => s.nomes);
+  const mesmo = useReguaDaUnidade();
   const planos = usePlanosDoSilo();
   const regras = useMemo(() => catalogo?.regrasAtp ?? [], [catalogo]);
-  const presenca = useMemo(() => presencaDasRegras(planos, regras, descarte), [planos, regras, descarte]);
+  const presenca = useMemo(
+    () => presencaDasRegras(planos, regras, descarte, mesmo),
+    [planos, regras, descarte, mesmo],
+  );
   const observacoes = useObservacoesRegrasStore((s) => s.itens);
 
   const [selo, setSelo] = useState<FiltroSelo>('todas');

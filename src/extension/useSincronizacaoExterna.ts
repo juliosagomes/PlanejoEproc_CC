@@ -29,7 +29,7 @@ function afetaPlanos(chaves: string[]): boolean {
 
 export interface OpcoesSincronizacaoExterna {
   /** Alguém de fora gravou planos; recarregue índice e plano ativo. */
-  aoMudarPlanos: () => void;
+  aoMudarPlanos: (chaves: string[]) => void;
 }
 
 export function useSincronizacaoExterna({
@@ -38,7 +38,7 @@ export function useSincronizacaoExterna({
   useEffect(() => {
     if (!ehExtensao()) return;
     return assinarMudancaExterna((chaves) => {
-      if (afetaPlanos(chaves)) aoMudarPlanos();
+      if (afetaPlanos(chaves)) aoMudarPlanos(chaves);
     });
   }, [aoMudarPlanos]);
 }

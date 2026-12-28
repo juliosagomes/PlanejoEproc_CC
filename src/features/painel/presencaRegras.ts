@@ -7,7 +7,7 @@ import {
   type RegraAtpUnidade,
   type Subitem,
 } from '@/domain';
-import { semDecoracao } from '@/infra/eproc/nomeLocalizador';
+import { reguaDeNomes, type MesmoLocalizador } from '@/infra/eproc/nomeLocalizador';
 
 /* ============================================================================
  * PRESENÇA DAS REGRAS DE ATP NOS PLANOS DO SILO (decisoes.md#D-46)
@@ -46,11 +46,6 @@ export interface PresencaDasRegras {
   porNumero: Map<number, PresencaRegra>;
   /** Nºs citados nos planos que a unidade não tem mais. */
   citadasInexistentes: { numero: number; citacoes: CitacaoRegra[] }[];
-}
-
-/** Régua de "mesmo localizador": sem emoji, acento, pontuação e caixa. O invisível fica. */
-export function chaveNome(nome: string): string {
-  return semDecoracao(nome) || nome.trim();
 }
 
 function numerosDoRecurso(s: Pick<Subitem, 'eprocAtp' | 'nome' | 'descricao'>): number[] {
@@ -114,7 +109,12 @@ function ocorrencias(planos: readonly PlanoDoSilo[]): Ocorrencia[] {
 }
 
 /** O que a lista do Eproc diz das pontas, contra o que o plano desenhou. */
-function divergenciasDe(o: Ocorrencia, regra: RegraAtpUnidade, descarte: readonly string[]): string[] {
+function divergenciasDe(
+  o: Ocorrencia,
+  regra: RegraAtpUnidade,
+  descarte: readonly string[],
+  mesmo: MesmoLocalizador,
+): string[] {
   const d: string[] = [];
   if (!regra.ativa) d.push('Desativada no Eproc.');
   if (!o.origens) return d;
@@ -122,18 +122,16 @@ function divergenciasDe(o: Ocorrencia, regra: RegraAtpUnidade, descarte: readonl
   const doEproc =
     regra.tipoOrigem === 'localizadores' ? regra.origens : (regra.filtroContem ?? []);
   if (regra.tipoOrigem !== 'todos' && doEproc.length > 0) {
-    const chaves = new Set(doEproc.map(chaveNome));
     // Origem "Nenhum" desenhada como entrada por evento também confere.
     const confere =
-      o.origens.some((n) => chaves.has(chaveNome(n))) ||
+      o.origens.some((n) => doEproc.some((e) => mesmo(n, e))) ||
       (regra.tipoOrigem === 'nenhum' && o.origens[0]?.startsWith('Entrada por evento'));
     if (!confere) d.push(`Origem no Eproc: ${doEproc.join(regra.opcaoOrigens === 'AND' ? ' E ' : ' OU ')}.`);
   }
 
   if (o.destinos) {
-    const chaves = new Set(regra.destinos.map(chaveNome));
     const confere =
-      regra.destinos.length === 0 || o.destinos.some((n) => n && chaves.has(chaveNome(n)));
+      regra.destinos.length === 0 || o.destinos.some((n) => n && regra.destinos.some((e) => mesmo(n, e)));
     if (!confere) d.push(`Destino no Eproc: ${regra.destinos.join(' E ')}.`);
   } else if (regra.destinos.length && !regra.destinos.every((n) => ehDestinoDescarte(n, descarte))) {
     // Pendurada é regra que não move: no Eproc, o destino deveria ser descarte.
@@ -150,6 +148,7 @@ export function presencaDasRegras(
   planos: readonly PlanoDoSilo[],
   regras: readonly RegraAtpUnidade[],
   descarte: readonly string[] = [],
+  mesmo: MesmoLocalizador = reguaDeNomes([]),
 ): PresencaDasRegras {
   const todas = ocorrencias(planos);
   const porNumero = new Map<number, PresencaRegra>();
@@ -162,7 +161,7 @@ export function presencaDasRegras(
         planoId: o.planoId,
         planoNome: o.planoNome,
         onde: o.onde,
-        divergencias: divergenciasDe(o, regra, descarte),
+        divergencias: divergenciasDe(o, regra, descarte, mesmo),
       }));
     const estado: EstadoPresenca =
       citacoes.length === 0

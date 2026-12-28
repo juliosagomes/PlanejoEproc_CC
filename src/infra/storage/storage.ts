@@ -78,6 +78,140 @@ function ctx(): Ctx | null {
   return { storage, indexK, activeK };
 }
 
+/* ============================================================================
+ * O plano aberto NESTA aba (decisoes.md#D-52)
+ *
+ * A chave de ativo do storage é uma só para o navegador inteiro. Lida a cada
+ * uso, ela fazia uma aba do editor arrastar a outra: criar um plano na primeira
+ * trocava o plano da segunda, e o próximo save da segunda caía no plano errado.
+ *
+ * Cada aba lembra o seu, por silo. O storage guarda o último aberto e só decide
+ * na abertura, ou quando o plano desta aba deixa de existir.
+ * ========================================================================== */
+
+let ativoDaAba: { activeK: string; id: string } | null = null;
+
+/** Só para testes: volta ao estado de uma aba recém-aberta. */
+export function esquecerAtivoDaAba(): void {
+  ativoDaAba = null;
+}
+
+function lerAtivo(c: Ctx): string | null {
+  if (ativoDaAba?.activeK === c.activeK) {
+    const id = ativoDaAba.id;
+    if (readIndex(c).some((e) => e.id === id)) return id;
+  }
+  const doStorage = c.storage.getItem(c.activeK);
+  ativoDaAba = doStorage === null ? null : { activeK: c.activeK, id: doStorage };
+  return doStorage;
+}
+
+function gravarAtivo(c: Ctx, id: string): void {
+  ativoDaAba = { activeK: c.activeK, id };
+  c.storage.setItem(c.activeK, id);
+}
+
+const ouvintesDeAtivo = new Set<() => void>();
+
+/**
+ * Avisa quando o primeiro save de um silo vazio cria o plano sozinho: quem
+ * mostra a lista (o cabeçalho) não tem outro jeito de saber que ela mudou.
+ */
+export function aoCriarPlanoNoSave(ouvinte: () => void): () => void {
+  ouvintesDeAtivo.add(ouvinte);
+  return () => ouvintesDeAtivo.delete(ouvinte);
+}
+
+/**
+ * Igualdade de conteúdo, sem olhar a ordem das chaves nem as que valem
+ * `undefined`. O Zod devolve as chaves na ordem do schema, e a tela, na ordem
+ * em que foram preenchidas: como texto, o mesmo plano parecia outro.
+ */
+export function mesmoConteudo(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((v, i) => mesmoConteudo(v, b[i]))
+    );
+  }
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  for (const k of new Set([...Object.keys(ra), ...Object.keys(rb)])) {
+    if (!mesmoConteudo(ra[k], rb[k])) return false;
+  }
+  return true;
+}
+
+function mesmoTextoDePlano(raw: string | null, plano: Plano): boolean {
+  if (raw === null) return false;
+  try {
+    return mesmoConteudo(JSON.parse(raw), plano);
+  } catch {
+    return false;
+  }
+}
+
+/* ============================================================================
+ * Planos que não puderam ser lidos
+ *
+ * O texto original vai para a quarentena (`moveToBackup`) e a pessoa vê um
+ * quadro vazio. Sem este registro, ela conclui que perdeu o plano. O registro
+ * fica gravado até ser dispensado, para o aviso sobreviver a um F5.
+ * ========================================================================== */
+
+const DANIFICADOS_KEY = 'planejoeproc:danificados';
+
+export interface PlanoDanificado {
+  /** Chave da cópia guardada, com o texto original intacto. */
+  copiaKey: string;
+  /** Nome do plano no índice, quando havia. */
+  nome: string;
+}
+
+export function listarDanificados(): PlanoDanificado[] {
+  const raw = getStorage()?.getItem(DANIFICADOS_KEY) ?? null;
+  if (raw === null) return [];
+  try {
+    const lista: unknown = JSON.parse(raw);
+    if (!Array.isArray(lista)) return [];
+    return (lista as unknown[]).filter(
+      (d): d is PlanoDanificado =>
+        typeof d === 'object' &&
+        d !== null &&
+        typeof (d as PlanoDanificado).copiaKey === 'string' &&
+        typeof (d as PlanoDanificado).nome === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** O texto original da cópia, ou `null` se ela não está mais lá. */
+export function lerCopiaDanificada(copiaKey: string): string | null {
+  return getStorage()?.getItem(copiaKey) ?? null;
+}
+
+/** Tira o aviso. A cópia continua guardada. */
+export function dispensarDanificados(): void {
+  try {
+    getStorage()?.removeItem(DANIFICADOS_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function registrarDanificado(storage: StorageLike, copiaKey: string, nome: string): void {
+  try {
+    storage.setItem(DANIFICADOS_KEY, JSON.stringify([...listarDanificados(), { copiaKey, nome }]));
+  } catch {
+    console.warn('[storage] Não foi possível registrar o aviso de plano danificado.');
+  }
+}
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -94,22 +228,32 @@ function newId(): string {
   return 'p-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-function moveToBackup(storage: StorageLike, sourceKey: string, raw: string): void {
+/** Devolve a chave da cópia, ou `null` se ela não pôde ser gravada. */
+function moveToBackup(storage: StorageLike, sourceKey: string, raw: string): string | null {
   // Uma cópia por chave de origem e por momento: com uma chave só por dia, uma
   // falha em vários planos guardava só o último, e os outros se perdiam.
   const origem = sourceKey.replace(/[^a-zA-Z0-9_-]/g, '_');
   const backupKey = `${BACKUP_KEY_PREFIX}${todayIso()}:${origem}:${Date.now()}`;
+  let gravou = true;
   try {
     storage.setItem(backupKey, raw);
   } catch {
     // Quota cheia ou outro erro: melhor logar e perder o backup do que travar.
     console.warn('[storage] Não foi possível salvar backup em', backupKey);
+    gravou = false;
   }
   try {
     storage.removeItem(sourceKey);
   } catch {
     // ignore
   }
+  return gravou ? backupKey : null;
+}
+
+function quarentenaDePlano(c: Ctx, id: string, key: string, raw: string): void {
+  const nome = readIndex(c).find((e) => e.id === id)?.nome ?? '';
+  const copiaKey = moveToBackup(c.storage, key, raw);
+  if (copiaKey !== null) registrarDanificado(c.storage, copiaKey, nome);
 }
 
 /* ============================================================================
@@ -187,7 +331,7 @@ function migrarSeNecessario(c: Ctx): void {
   try {
     c.storage.setItem(chave, JSON.stringify(plano));
     writeIndex(c, [entry]);
-    c.storage.setItem(c.activeK, id);
+    gravarAtivo(c, id);
   } catch (err) {
     console.warn('[storage] Falha ao migrar plano legado.', err);
   }
@@ -208,7 +352,7 @@ export function getAtivoId(): string | null {
   const c = ctx();
   if (!c) return null;
   migrarSeNecessario(c);
-  return c.storage.getItem(c.activeK);
+  return lerAtivo(c);
 }
 
 export function setAtivo(id: string): void {
@@ -220,7 +364,7 @@ export function setAtivo(id: string): void {
     return;
   }
   try {
-    c.storage.setItem(c.activeK, id);
+    gravarAtivo(c, id);
   } catch (err) {
     console.warn('[storage] Falha ao gravar ativo.', err);
   }
@@ -244,7 +388,7 @@ export function loadPlano(id?: string): Plano {
   if (!c) return planoVazio();
   migrarSeNecessario(c);
 
-  const targetId = id ?? c.storage.getItem(c.activeK);
+  const targetId = id ?? lerAtivo(c);
   if (targetId === null) return planoVazio();
 
   const key = planKey(targetId);
@@ -257,7 +401,7 @@ export function loadPlano(id?: string): Plano {
     parsed = JSON.parse(raw);
   } catch (err) {
     console.warn(`[storage] JSON inválido em ${key}; movendo para backup.`, err);
-    moveToBackup(c.storage, key, raw);
+    quarentenaDePlano(c, targetId, key, raw);
     return planoVazio();
   }
 
@@ -267,7 +411,7 @@ export function loadPlano(id?: string): Plano {
       `[storage] Shape de plano irreconhecível em ${key}; movendo para backup.`,
       result.error.issues,
     );
-    moveToBackup(c.storage, key, raw);
+    quarentenaDePlano(c, targetId, key, raw);
     return planoVazio();
   }
   return result.data;
@@ -287,15 +431,20 @@ export function savePlano(plano: Plano): void {
   const c = ctx();
   if (!c) return;
 
-  let id = c.storage.getItem(c.activeK);
+  // Sem o recuo de `lerAtivo`: se outra aba apagou o plano desta, o conteúdo
+  // vira um plano novo, e nunca sobrescreve o que o storage diz ser o ativo.
+  let id =
+    ativoDaAba?.activeK === c.activeK ? ativoDaAba.id : c.storage.getItem(c.activeK);
+  let criou = false;
   let index = readIndex(c);
   const nomeFinal = plano.planoNome || 'Plano sem título';
 
   if (id === null || !index.some((e) => e.id === id)) {
     id = newId();
     index = [...index, { id, nome: nomeFinal, atualizadoEm: nowIso() }];
+    criou = true;
     try {
-      c.storage.setItem(c.activeK, id);
+      gravarAtivo(c, id);
     } catch (err) {
       console.warn('[storage] Falha ao gravar ativo.', err);
       return;
@@ -309,7 +458,7 @@ export function savePlano(plano: Plano): void {
     if (
       chaveAtual !== null &&
       entrada?.nome === nomeFinal &&
-      c.storage.getItem(chaveAtual) === JSON.stringify(plano)
+      mesmoTextoDePlano(c.storage.getItem(chaveAtual), plano)
     ) {
       return;
     }
@@ -325,7 +474,9 @@ export function savePlano(plano: Plano): void {
     writeIndex(c, index);
   } catch (err) {
     console.warn('[storage] Falha ao salvar plano (quota?).', err);
+    return;
   }
+  if (criou) for (const ouvinte of ouvintesDeAtivo) ouvinte();
 }
 
 /**
@@ -349,7 +500,7 @@ export function criarPlano(nome?: string): { id: string; plano: Plano } {
   try {
     c.storage.setItem(key, JSON.stringify(plano));
     writeIndex(c, [...index, entry]);
-    c.storage.setItem(c.activeK, id);
+    gravarAtivo(c, id);
   } catch (err) {
     console.warn('[storage] Falha ao criar plano.', err);
   }
@@ -376,7 +527,7 @@ export function importarPlano(plano: Plano): { id: string } {
   try {
     c.storage.setItem(key, JSON.stringify(plano));
     writeIndex(c, [...index, entry]);
-    c.storage.setItem(c.activeK, id);
+    gravarAtivo(c, id);
   } catch (err) {
     console.warn('[storage] Falha ao importar plano.', err);
   }
@@ -426,7 +577,7 @@ export function importarPlanos(plans: Plano[]): {
   const ultimoId = ids[ids.length - 1] ?? null;
   if (ultimoId !== null) {
     try {
-      c.storage.setItem(c.activeK, ultimoId);
+      gravarAtivo(c, ultimoId);
     } catch (err) {
       console.warn('[storage] Falha ao gravar ativo após importação em lote.', err);
     }
@@ -496,7 +647,7 @@ export function duplicarPlano(id: string): { id: string } | null {
   try {
     c.storage.setItem(key, JSON.stringify(novoPlano));
     writeIndex(c, [...index, novaEntry]);
-    c.storage.setItem(c.activeK, novoId);
+    gravarAtivo(c, novoId);
   } catch (err) {
     console.warn('[storage] Falha ao duplicar plano.', err);
     return null;
@@ -556,6 +707,7 @@ export function excluirPlano(id: string): void {
 
   const index = readIndex(c);
   const novoIndex = index.filter((e) => e.id !== id);
+  const eraAtivo = lerAtivo(c) === id;
   const key = planKey(id);
 
   try {
@@ -563,15 +715,21 @@ export function excluirPlano(id: string): void {
     writeIndex(c, novoIndex);
     esquecerCamera(id);
 
-    if (c.storage.getItem(c.activeK) === id) {
+    if (eraAtivo) {
       const proximo = [...novoIndex].sort((a, b) =>
         b.atualizadoEm.localeCompare(a.atualizadoEm),
       )[0];
       if (proximo) {
-        c.storage.setItem(c.activeK, proximo.id);
+        gravarAtivo(c, proximo.id);
       } else {
         c.storage.removeItem(c.activeK);
+        ativoDaAba = null;
       }
+    } else if (c.storage.getItem(c.activeK) === id) {
+      // O último aberto, noutra aba, é o que saiu: quem abrir o editor agora
+      // cai no plano desta aba, que existe.
+      const meu = lerAtivo(c);
+      if (meu !== null && meu !== id) c.storage.setItem(c.activeK, meu);
     }
   } catch (err) {
     console.warn('[storage] Falha ao excluir plano.', err);
@@ -608,6 +766,7 @@ export function excluirTodosPlanos(): number {
   try {
     c.storage.removeItem(c.indexK);
     c.storage.removeItem(c.activeK);
+    ativoDaAba = null;
     esquecerTodasCameras();
   } catch (err) {
     console.warn('[storage] Falha ao limpar o índice de planos.', err);

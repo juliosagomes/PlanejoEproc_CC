@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { MAPA_VERSION, type FormatoMapa, type Mapa } from '@/domain';
 import { useCanvasStore } from '@/features/canvas/store';
 import { useSetoresStore } from '@/features/setores/store';
@@ -80,16 +81,17 @@ function Dialogo({ ids, onGerado }: { ids: string[]; onGerado: () => void }) {
     </button>
   );
 
+  const janelaRef = useJanela(true, fechar);
   return (
     <>
       <div className="scrim no-print" onClick={fechar} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"
         aria-label="Gerar mapa descritivo"
         style={{ width: 'min(600px, 94vw)' }}
-        onKeyDown={(e) => e.key === 'Escape' && fechar()}
       >
         <div className="px-5 pt-4 pb-3 flex items-start gap-3" style={{ borderBottom: '1px solid var(--borda)' }}>
           <div className="flex-1">

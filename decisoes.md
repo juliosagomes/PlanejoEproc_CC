@@ -2378,6 +2378,77 @@ ele existir, e só cair para o nome sem ele (sugestão S10-3 da caça a bugs).
 
 ---
 
+## D-50 · "Mesmo localizador" depende do que a unidade tem
+
+**Decisão.** Para dizer se dois nomes são o mesmo localizador, o app usa
+`reguaDeNomes` (`infra/eproc/nomeLocalizador.ts`), que conhece os nomes do
+catálogo da unidade. Enquanto só um localizador atende por aquele nome sem
+emoji nem pontuação, a régua folgada (`chaveNome`) vale. Havendo dois, o nome
+precisa ser o de um deles, a menos de espaço e caixa. Usam a régua: desenhar a
+partir da regra, conferir a regra, a presença nos planos e as anotações.
+
+**Por que.** Usando a tela em dezembro/2026, a regra que levava a um
+localizador foi desenhada no quadro de outro, que só diferia no emoji, e a
+anotação de um aparecia no outro. Exigir o nome exato em tudo criaria o erro
+contrário: quem planeja escreve "Minutar" para "📝 Minutar", e o desenho passaria
+a duplicar localizadores.
+
+**O que isso trouxe.**
+
+- A prévia avisa quando o plano já tem um localizador de nome parecido e, na
+  unidade, os dois são diferentes.
+- A anotação de localizador é gravada pelo nome exato. A chave antiga continua
+  sendo lida, e nunca é reescrita: ela pode ser do outro.
+- Isto revê a última parte do D-49 no que toca às anotações. As sugestões e as
+  cópias no quadro seguem com `semDecoracao`.
+
+**O que precisaria mudar para evoluir.** Guardar o `eprocId` no localizador do
+plano quando ele vem do catálogo, e comparar por ele.
+
+---
+
+## D-51 · O teclado fica dentro da janela aberta
+
+**Decisão.** Toda janela usa o hook `components/useJanela.ts`: o foco entra nela
+ao abrir, Tab dá a volta lá dentro, Esc fecha (menos com uma lista aberta) e o
+foco volta para quem abriu.
+
+**Por que.** As janelas são `div`s com `aria-modal`, que sozinho não prende nada.
+Com o Detalhar aberto, o Tab andava pela tela de trás e o texto digitado caía em
+"Observação"; com Setores aberto, o Enter abria o Checklist por trás. Trocar por
+`<dialog>` daria o mesmo de graça, mas mexeria no desenho e na impressão de onze
+janelas de uma vez.
+
+**O que fica fora.** O modal dos códigos da lotação (D-48), que não foi mexido.
+A paleta de busca já tinha o seu próprio controle. O aviso de plano danificado
+não fecha com Esc, porque é o único lugar que entrega a cópia.
+
+**O que precisaria mudar para evoluir.** Passar as janelas para `<dialog>` e
+apagar o hook.
+
+---
+
+## D-52 · Cada aba lembra o plano que tem aberto
+
+**Decisão.** O plano aberto fica na memória da aba. A chave de ativo do storage
+passa a dizer só qual foi o último aberto, para a próxima aba. Quando outra aba
+grava o mesmo plano, o conteúdo entra sem tirar a seleção (`atualizarPlano`);
+quando grava outro, nada muda na tela.
+
+**Por que.** Com uma chave só para o navegador inteiro, criar ou duplicar um
+plano numa aba trocava o plano da outra, e o save seguinte ia para o plano
+errado. Além disso, o Zod reordena as chaves ao ler, e a comparação por texto
+via mudança onde não havia: uma aba regravava o que a outra acabara de gravar, e
+o painel em que se digitava fechava.
+
+**O que não resolve.** Duas abas editando o **mesmo** plano ao mesmo tempo: vale
+o último a gravar, campo nenhum é combinado.
+
+**O que precisaria mudar para evoluir.** Gravar por item do plano em vez do
+plano inteiro, ou avisar que o plano já está aberto em outra aba.
+
+---
+
 
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
