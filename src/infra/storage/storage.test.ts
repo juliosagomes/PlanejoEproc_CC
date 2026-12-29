@@ -4,15 +4,20 @@ import { setEscopo } from './escopo';
 import {
   BACKUP_KEY_PREFIX,
   LEGACY_KEY,
+  aoCriarPlanoNoSave,
   criarPlano,
   criarSavePlanoDebounced,
+  dispensarDanificados,
   duplicarPlano,
+  esquecerAtivoDaAba,
   excluirPlano,
   excluirTodosPlanos,
   getActivePlanKey,
   getAtivoId,
   importarPlano,
   importarPlanos,
+  lerCopiaDanificada,
+  listarDanificados,
   listPlanos,
   loadPlano,
   planoVazio,
@@ -102,6 +107,16 @@ function planoExemplo(nome = 'Plano de teste'): Plano {
 }
 
 const todayKey = `${BACKUP_KEY_PREFIX}${new Date().toISOString().slice(0, 10)}`;
+
+/** Valores das cópias de quarentena feitas hoje (uma chave por origem e momento). */
+function backupsDeHoje(): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k?.startsWith(todayKey)) out.push(localStorage.getItem(k) as string);
+  }
+  return out;
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -430,7 +445,7 @@ describe('corrupção e backup', () => {
     const plano = loadPlano();
     expect(plano).toEqual(planoVazio());
     expect(localStorage.getItem(getPlanKey(id))).toBeNull();
-    expect(localStorage.getItem(todayKey)).toBe('{ não é json');
+    expect(backupsDeHoje()).toContain('{ não é json');
   });
 
   it('shape inválido no plano ativo vai para backup', () => {
@@ -439,7 +454,7 @@ describe('corrupção e backup', () => {
     localStorage.setItem(getPlanKey(id), lixo);
 
     expect(loadPlano()).toEqual(planoVazio());
-    expect(localStorage.getItem(todayKey)).toBe(lixo);
+    expect(backupsDeHoje()).toContain(lixo);
   });
 
   it('versão diferente de SCHEMA_VERSION é tratada como shape inválido', () => {
@@ -448,14 +463,34 @@ describe('corrupção e backup', () => {
     localStorage.setItem(getPlanKey(id), v999);
 
     expect(loadPlano()).toEqual(planoVazio());
-    expect(localStorage.getItem(todayKey)).toBe(v999);
+    expect(backupsDeHoje()).toContain(v999);
   });
 
   it('índice corrompido (JSON inválido) vai para backup e retorna lista vazia', () => {
     localStorage.setItem(INDEX_KEY, '{ índice quebrado');
     expect(listPlanos()).toEqual([]);
     expect(localStorage.getItem(INDEX_KEY)).toBeNull();
-    expect(localStorage.getItem(todayKey)).toBe('{ índice quebrado');
+    expect(backupsDeHoje()).toContain('{ índice quebrado');
+  });
+
+  it('dois planos corrompidos no mesmo dia ficam os dois na quarentena', () => {
+    const a = criarPlano('A');
+    const b = criarPlano('B');
+    localStorage.setItem(getPlanKey(a.id), '{ quebrado A');
+    localStorage.setItem(getPlanKey(b.id), '{ quebrado B');
+    loadPlano(a.id);
+    loadPlano(b.id);
+    expect(backupsDeHoje()).toEqual(expect.arrayContaining(['{ quebrado A', '{ quebrado B']));
+  });
+
+  it('salvar o plano igual ao gravado não regrava nem muda atualizadoEm', () => {
+    criarPlano('A');
+    const plano = { ...planoExemplo(), planoNome: 'A' };
+    savePlano(plano);
+    const antes = localStorage.getItem(INDEX_KEY);
+    vi.spyOn(Date.prototype, 'toISOString').mockReturnValue('2099-01-01T00:00:00.000Z');
+    savePlano(plano);
+    expect(localStorage.getItem(INDEX_KEY)).toBe(antes);
   });
 
   it('índice com shape inválido (não é array) vai para backup', () => {
@@ -636,5 +671,88 @@ describe('grupos no plano (D-31)', () => {
     };
     savePlano(original);
     expect(loadPlano().grupos).toEqual(original.grupos);
+  });
+});
+
+describe('duas abas no mesmo navegador (D-53)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    esquecerAtivoDaAba();
+    setEscopo({ tipo: 'local' });
+  });
+  /** O que outra aba faz com o storage, sem passar pela memória desta. */
+  const outraAbaAbre = (id: string) => localStorage.setItem(ACTIVE_KEY, id);
+
+  it('criar ou abrir um plano na outra aba não troca o desta', () => {
+    const meu = criarPlano('Meu').id;
+    const dela = criarPlano('Dela').id;
+    setAtivo(meu);
+    outraAbaAbre(dela);
+    expect(getAtivoId()).toBe(meu);
+    savePlano(planoExemplo('Meu mudado'));
+    expect(loadPlano(dela).planoNome).toBe('Dela');
+    expect(loadPlano(meu).planoNome).toBe('Meu mudado');
+  });
+
+  it('aba nova abre o último plano aberto', () => {
+    criarPlano('Um');
+    const dois = criarPlano('Dois').id;
+    esquecerAtivoDaAba();
+    expect(getAtivoId()).toBe(dois);
+  });
+
+  it('se a outra aba apaga o plano desta, o que ficou aqui não cai em cima de outro', () => {
+    const meu = criarPlano('Meu').id;
+    const outro = criarPlano('Outro').id;
+    setAtivo(meu);
+    const indice = JSON.parse(localStorage.getItem(INDEX_KEY)!);
+    localStorage.setItem(INDEX_KEY, JSON.stringify(indice.filter((e: { id: string }) => e.id !== meu)));
+    localStorage.removeItem(getPlanKey(meu));
+    outraAbaAbre(outro);
+    savePlano(planoExemplo('Meu'));
+    expect(loadPlano(outro).planoNome).toBe('Outro');
+    expect(listPlanos()).toHaveLength(2);
+  });
+
+  it('plano igual com as chaves noutra ordem não é regravado', () => {
+    criarPlano('X');
+    savePlano(planoExemplo('X'));
+    const { nodes, edges, ...resto } = planoExemplo('X');
+    const set = vi.spyOn(Storage.prototype, 'setItem');
+    savePlano({ edges, nodes, ...resto } as Plano);
+    const gravadas = set.mock.calls.map(([k]) => k).filter((k) => k.startsWith('planejoeproc:'));
+    set.mockRestore();
+    expect(gravadas).toEqual([]);
+  });
+
+  it('avisa quando o primeiro save cria o plano', () => {
+    const ouvinte = vi.fn();
+    const parar = aoCriarPlanoNoSave(ouvinte);
+    savePlano(planoExemplo());
+    savePlano(planoExemplo('Outro nome'));
+    parar();
+    expect(ouvinte).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('aviso de plano danificado', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    esquecerAtivoDaAba();
+    setEscopo({ tipo: 'local' });
+  });
+
+  it('fica registrado com o nome e a cópia, até ser dispensado', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { id } = criarPlano('Perícias');
+    localStorage.setItem(getPlanKey(id), '{"cortado');
+    expect(loadPlano(id).nodes).toEqual([]);
+    const lista = listarDanificados();
+    expect(lista.map((d) => d.nome)).toEqual(['Perícias']);
+    expect(lerCopiaDanificada(lista[0]!.copiaKey)).toBe('{"cortado');
+    dispensarDanificados();
+    expect(listarDanificados()).toEqual([]);
+    expect(lerCopiaDanificada(lista[0]!.copiaKey)).toBe('{"cortado');
+    vi.restoreAllMocks();
   });
 });

@@ -108,7 +108,11 @@ export const useSetoresStore = create<SetoresStore>((set, get) => ({
       if (entrada.id === ativo) continue;
       const plano = loadPlano(entrada.id);
       const usa = plano.nodes.some((n) => n.data.flags.includes(id));
-      if (!usa) continue;
+      // O retrato `flags` também precisa sair: a consolidação da próxima
+      // abertura funde o retrato de cada plano de volta na lista, e um plano
+      // que só guardasse o setor ali o traria de volta.
+      const noRetrato = plano.flags.some((f) => f.id === id);
+      if (!usa && !noRetrato) continue;
       sobrescreverPlano(entrada.id, {
         ...plano,
         flags: setores,

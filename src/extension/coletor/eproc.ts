@@ -226,10 +226,19 @@ export async function coletarUnidadeNaAba(): Promise<ColetaUnidade> {
       pagina += 1;
     }
 
+    // Saiu do laço antes do total anunciado: avisa, para o app não trocar o
+    // catálogo completo por um pedaço sem dizer nada.
+    const parou = totalAnunciado !== undefined && colhidos < totalAnunciado;
     return {
       status: 'ok',
       fragmentos,
       ...(totalAnunciado !== undefined ? { totalAnunciado } : {}),
+      ...(parou
+        ? {
+            incompleta: true,
+            motivo: `Vieram ${colhidos} de ${totalAnunciado} registros: a leitura parou no meio.`,
+          }
+        : {}),
     };
   };
 

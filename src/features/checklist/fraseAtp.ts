@@ -1,6 +1,8 @@
 import {
   DIAS_SEMANA,
   acaoProgramadaDef,
+  diaMesValido,
+  diasValidos,
   faltaNoGatilho,
   type AlvoPendencia,
   type AtpRule,
@@ -103,7 +105,7 @@ function quandoPorData(g: Extract<AtpTrigger, { tipo: 'D' }>): Trecho[] {
   if (g.tipoData === 'T') return [t('Todos os dias')];
   if (g.tipoData === 'D') return g.data ? [t('Em '), v(dataBr(g.data))] : [t('Em '), falta('data', 'gatilho')];
   if (g.tipoData === 'M') {
-    return g.diaMes != null ? [t('Todo dia '), v(String(g.diaMes)), t(' do mês')] : [t('Todo mês, '), falta('dia do mês', 'gatilho')];
+    return diaMesValido(g.diaMes) ? [t('Todo dia '), v(String(g.diaMes)), t(' do mês')] : [t('Todo mês, '), falta('dia do mês', 'gatilho')];
   }
   if (!g.diaSemana) return [t('Toda semana, '), falta('dia da semana', 'gatilho')];
   const dia = (buscarLabel(DIAS_SEMANA, g.diaSemana) ?? g.diaSemana).toLowerCase();
@@ -139,18 +141,18 @@ export function quando(g: AtpTrigger | undefined): Trecho[] {
     case 'D':
       return quandoPorData(g);
     case 'L':
-      return g.dias != null
+      return diasValidos(g.dias)
         ? [t('Depois de '), v(dias(g.dias, g.diasUteis)), t(' no localizador')]
         : [t('Depois de '), falta(pend ?? '', 'gatilho')];
     case 'S': {
       const situacao = g.statusId
         ? [v(buscarLabel(STATUS_PROCESSO, g.statusId) ?? g.statusId)]
         : [falta('situação', 'gatilho')];
-      const tempo = g.dias != null ? [v(dias(g.dias, g.diasUteis))] : [falta('quantos dias', 'gatilho')];
+      const tempo = diasValidos(g.dias) ? [v(dias(g.dias, g.diasUteis))] : [falta('quantos dias', 'gatilho')];
       return [t('Depois de '), ...tempo, t(' na situação '), ...situacao];
     }
     case 'V':
-      return g.dias != null
+      return diasValidos(g.dias)
         ? [t('Depois de '), v(dias(g.dias)), t(' sem movimentação')]
         : [t('Depois de '), falta(pend ?? '', 'gatilho')];
     case 'M':
@@ -189,17 +191,24 @@ function emOrigens(origens: readonly string[], r: AtpRule): Trecho[] {
 }
 
 function comportamento(r: AtpRule, origens: readonly string[]): Trecho[] {
+  // Com várias origens, a frase já as listou em `emOrigens`; repetir a lista
+  // dobrava o tamanho da frase (e, com dezenas de origens, ela tomava o modal).
+  const varias = origens.length > 1;
   switch (r.comportamentoOrigem) {
     case '0':
-      return [t(' e sai de '), ...listaLocs(origens, 'e')];
+      return varias ? [t(' e sai desses localizadores')] : [t(' e sai de '), ...listaLocs(origens, 'e')];
     case '4':
-      return [t(' e sai de '), ...listaLocs(origens, 'e'), t(', se for localizador de sistema')];
+      return varias
+        ? [t(' e sai dos que forem localizador de sistema')]
+        : [t(' e sai de '), ...listaLocs(origens, 'e'), t(', se for localizador de sistema')];
     case '1':
       return [t(' e '), v('sai de todos os outros localizadores')];
     case '2':
       return [t(' e '), v('sai de todos os outros localizadores'), t(', exceto os de sistema e os fixos')];
     case '3':
-      return [t(' e '), v('continua também'), t(' em '), ...listaLocs(origens, 'e')];
+      return varias
+        ? [t(' e '), v('continua também'), t(' nesses localizadores')]
+        : [t(' e '), v('continua também'), t(' em '), ...listaLocs(origens, 'e')];
     default:
       return [t(' e '), falta('comportamento da origem', 'comportamento')];
   }

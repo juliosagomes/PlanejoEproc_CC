@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CORES_FLAG } from '@/domain';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { BadgeSistema } from '@/features/catalogo/components/BadgeSistema';
 import { useCanvasStore } from '@/features/canvas/store';
 import { getAtivoId, listPlanos, loadPlano } from '@/infra/storage';
@@ -74,6 +75,7 @@ export function SetoresModal({ open, onClose }: SetoresModalProps) {
     setSelecionado(setores[0]?.id ?? null);
   }, [open, setores, selecionado]);
 
+  const janelaRef = useJanela(open, onClose);
   if (!open) return null;
 
   const setorSelecionado = setores.find((f) => f.id === selecionado) ?? null;
@@ -101,6 +103,7 @@ export function SetoresModal({ open, onClose }: SetoresModalProps) {
     <>
       <div className="scrim no-print" onClick={onClose} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"

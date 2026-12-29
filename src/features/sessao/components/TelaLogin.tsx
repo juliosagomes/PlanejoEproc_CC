@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BrandMark } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
+import { LOTACAO_DISPONIVEL } from '@/infra/sync/config';
 import type { LotacaoConhecida } from '@/infra/sync/lotacoes';
 import { baixarPlanosLocais, contarPlanosLocais } from '../planosLocais';
 import { useSessaoStore } from '../store';
@@ -89,6 +90,7 @@ export function TelaLogin() {
           {modo === 'menu' && (
             <MenuEntrada
               lotacoes={lotacoes}
+              lotacaoDisponivel={LOTACAO_DISPONIVEL}
               entrando={entrando}
               onEntrarLotacao={(l) => iniciar({ tipo: 'codigo', codigo: l.codigo })}
               onEsquecer={esquecer}
@@ -150,8 +152,9 @@ export function TelaLogin() {
         </div>
 
         <p className="text-[11.5px] text-texto-3 leading-snug mt-4 text-center">
-          O modo local funciona sem internet. Entrar numa lotação exige conexão
-          apenas no momento de baixar ou enviar planos.
+          {LOTACAO_DISPONIVEL
+            ? 'O modo local funciona sem internet. Entrar numa lotação exige conexão apenas no momento de baixar ou enviar planos.'
+            : 'Seus planos ficam só neste navegador. Nada é enviado a servidor nenhum.'}
         </p>
       </div>
 
@@ -168,8 +171,11 @@ export function TelaLogin() {
 
 /* ========================================================================== */
 
-function MenuEntrada({
+const DICA_EM_BREVE = 'Compartilhar planos com a sua lotação chega numa próxima versão.';
+
+export function MenuEntrada({
   lotacoes,
+  lotacaoDisponivel,
   entrando,
   onEntrarLotacao,
   onEsquecer,
@@ -178,6 +184,8 @@ function MenuEntrada({
   onModoLocal,
 }: {
   lotacoes: LotacaoConhecida[];
+  /** Sem ela, os dois botões de lotação aparecem como "Em breve" (decisoes.md#D-48). */
+  lotacaoDisponivel: boolean;
   entrando: boolean;
   onEntrarLotacao: (l: LotacaoConhecida) => void;
   onEsquecer: (workspaceId: string) => void;
@@ -185,9 +193,22 @@ function MenuEntrada({
   onIrParaCriar: () => void;
   onModoLocal: () => void;
 }) {
+  const botaoLocal = (
+    <button
+      type="button"
+      className={lotacaoDisponivel ? 'btn justify-start' : 'btn btn-primary justify-start'}
+      style={{ height: 40 }}
+      onClick={onModoLocal}
+      disabled={entrando}
+    >
+      <Icon.Cadeado />
+      <span className="flex-1 text-left">Abrir modo local</span>
+    </button>
+  );
+
   return (
     <>
-      {lotacoes.length > 0 && (
+      {lotacaoDisponivel && lotacoes.length > 0 && (
         <section className="px-5 pt-5 pb-4" style={{ borderBottom: '1px solid var(--borda)' }}>
           <div className="section-h mb-2.5">Lotações usadas neste navegador</div>
           <ul className="flex flex-col gap-1.5">
@@ -227,38 +248,53 @@ function MenuEntrada({
       )}
 
       <section className="p-5 flex flex-col gap-2">
-        <button
-          type="button"
-          className="btn justify-start"
-          style={{ height: 40 }}
+        {!lotacaoDisponivel && botaoLocal}
+        <BotaoLotacao
+          rotulo="Entrar com código de lotação"
+          icone={<Icon.Share />}
+          disponivel={lotacaoDisponivel}
+          entrando={entrando}
           onClick={onIrParaCodigo}
-          disabled={entrando}
-        >
-          <Icon.Share />
-          <span className="flex-1 text-left">Entrar com código de lotação</span>
-        </button>
-        <button
-          type="button"
-          className="btn justify-start"
-          style={{ height: 40 }}
+        />
+        <BotaoLotacao
+          rotulo="Criar nova lotação"
+          icone={<Icon.Plus />}
+          disponivel={lotacaoDisponivel}
+          entrando={entrando}
           onClick={onIrParaCriar}
-          disabled={entrando}
-        >
-          <Icon.Plus />
-          <span className="flex-1 text-left">Criar nova lotação</span>
-        </button>
-        <button
-          type="button"
-          className="btn justify-start"
-          style={{ height: 40 }}
-          onClick={onModoLocal}
-          disabled={entrando}
-        >
-          <Icon.Cadeado />
-          <span className="flex-1 text-left">Abrir modo local</span>
-        </button>
+        />
+        {lotacaoDisponivel && botaoLocal}
       </section>
     </>
+  );
+}
+
+function BotaoLotacao({
+  rotulo,
+  icone,
+  disponivel,
+  entrando,
+  onClick,
+}: {
+  rotulo: string;
+  icone: ReactNode;
+  disponivel: boolean;
+  entrando: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="btn justify-start"
+      style={{ height: 40 }}
+      onClick={onClick}
+      disabled={entrando || !disponivel}
+      title={disponivel ? undefined : DICA_EM_BREVE}
+    >
+      {icone}
+      <span className="flex-1 text-left">{rotulo}</span>
+      {!disponivel && <span className="selo-em-breve">Em breve</span>}
+    </button>
   );
 }
 

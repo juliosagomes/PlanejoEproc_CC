@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCHEMA_VERSION, type Localizador, type Plano } from '@/domain';
-import { cancelPersist, useCanvasStore } from '@/features/canvas/store';
+import { cancelPersist, flushPersist, useCanvasStore } from '@/features/canvas/store';
 import {
   getAtivoId,
   importarPlano,
@@ -123,14 +123,35 @@ describe('remover', () => {
     expect(loadSetores()?.itens.some((f) => f.id === 'f-x')).toBe(false);
   });
 
-  it('não reescreve plano que não usa o setor removido', () => {
+  it('setor removido não volta na próxima abertura, mesmo vindo do retrato de um plano que não o usa', () => {
+    // O plano Um não marca o setor, mas guarda o retrato da lista com ele.
     const { id: idUm } = importarPlano(plano('Um', [no('n1', 'Minutar', [])]));
+    const { id: idDois } = importarPlano(plano('Dois', [no('n2', 'Conclusos', [])]));
+    setAtivo(idDois);
     useSetoresStore.getState().hidratar(false);
-    const antes = listPlanos().find((e) => e.id === idUm)?.atualizadoEm;
+    expect(loadPlano(idUm).flags.some((f) => f.id === 'flag-espera')).toBe(true);
+    useCanvasStore.getState().loadPlano(loadPlano(idDois));
 
     useSetoresStore.getState().remover('flag-espera');
+    flushPersist(); // o plano aberto grava pelo debounce do canvas
+    // Próxima abertura do editor.
+    useSetoresStore.getState().hidratar(false);
 
-    expect(listPlanos().find((e) => e.id === idUm)?.atualizadoEm).toBe(antes);
+    expect(loadPlano(idUm).flags.some((f) => f.id === 'flag-espera')).toBe(false);
+    expect(useSetoresStore.getState().setores.some((f) => f.id === 'flag-espera')).toBe(false);
+  });
+
+  it('não reescreve plano que não usa o setor nem o tem no retrato', () => {
+    const { id: idUm } = importarPlano(plano('Um', [no('n1', 'Minutar', [])]));
+    useSetoresStore.getState().hidratar(false);
+    const id = useSetoresStore.getState().criar('Setor novo');
+    // Criar só regrava a lista da unidade; o retrato do plano Um não tem o setor.
+    const semONovo = loadPlano(idUm).flags.some((f) => f.id === id);
+    const antes = listPlanos().find((e) => e.id === idUm)?.atualizadoEm;
+
+    useSetoresStore.getState().remover(id);
+
+    if (!semONovo) expect(listPlanos().find((e) => e.id === idUm)?.atualizadoEm).toBe(antes);
   });
 
   it('em visualização não remove nada', () => {

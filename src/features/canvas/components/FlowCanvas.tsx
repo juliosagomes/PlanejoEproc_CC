@@ -28,6 +28,7 @@ import { useIrParaNo } from '../irParaNo';
 import { outrosPlanos } from '../outrosPlanos';
 import { REGRA_ATP_DATATYPE, useRegrasQuadroStore } from '../regras/store';
 import { useDesenhoPrevia } from '../regras/useDesenhoPrevia';
+import { useFocoNoQuadro } from '../useFocoNoQuadro';
 import { defaultEdgeData, defaultLocalizadorData, useCanvasStore, type FlowEdge, type FlowNode } from '../store';
 import { moldurasParaFlow } from '../grupoMudancas';
 import { pecasParaFlow } from '../pecasQuadro';
@@ -98,6 +99,7 @@ export function FlowCanvas({ planoId, onAbrirOutroPlano, children }: FlowCanvasP
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, setViewport, fitView } = useReactFlow();
   const [arrastando, setArrastando] = useState(false);
+  useFocoNoQuadro(wrapperRef);
   const tema = useTemaStore((s) => s.tema);
 
   const nodes = useCanvasStore((s) => s.nodes);

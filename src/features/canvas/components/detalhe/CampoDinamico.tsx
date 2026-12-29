@@ -12,6 +12,7 @@ import {
 } from '@/domain';
 import { CATALOGOS } from '@/data';
 import { CatalogMulti } from '@/components/CatalogMulti';
+import { NumeroInput } from '@/components/NumeroInput';
 import { SugestoesInput } from '@/components/SugestoesInput';
 import { Icon } from '@/components/Icon';
 import { SeletorComConjuntos } from '@/features/conjuntos/components/SeletorComConjuntos';
@@ -86,12 +87,10 @@ function Controle({ campo, valor, onChange }: ControleProps) {
       );
     case 'numero':
       return (
-        <input
-          className="input"
-          type="number"
-          min={0}
-          value={typeof valor === 'number' ? valor : ''}
-          onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+        <NumeroInput
+          valor={typeof valor === 'number' ? valor : undefined}
+          onChange={onChange}
+          erro="Use um número inteiro, sem sinal."
           aria-label={campo.rotulo}
         />
       );

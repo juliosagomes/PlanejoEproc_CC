@@ -304,6 +304,40 @@ describe('coletor do Eproc', () => {
     expect(coleta.fontes.localizadoresOrgao?.fragmentos[0]).toContain('Descrição');
   });
 
+  it('paginação que para antes do total marca a lista como incompleta', async () => {
+    const fetchAntigo = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((entrada: string, init?: RequestInit) => {
+        const url = String(entrada);
+        if (url.includes('localizador_orgao_listar')) {
+          // A tela anuncia 9, mas só traz 7 e não tem como paginar.
+          return Promise.resolve(resposta(PAGINA_ORGAO.replace('7 registros', '9 registros')));
+        }
+        return (fetchAntigo as (e: string, i?: RequestInit) => Promise<Response>)(entrada, init);
+      }),
+    );
+    const coleta = await coletarUnidadeNaAba();
+    const fonte = coleta.fontes.localizadoresOrgao;
+    expect(fonte?.status).toBe('ok');
+    expect(fonte?.incompleta).toBe(true);
+    expect(fonte?.motivo).toContain('7 de 9');
+  });
+
+  it('lista incompleta não troca o catálogo completo da mesma unidade', async () => {
+    const completa = aplicarColeta(await coletarUnidadeNaAba());
+    if (!completa.ok) throw new Error('coleta completa falhou');
+    const coleta = await coletarUnidadeNaAba();
+    const fonte = coleta.fontes.localizadoresOrgao!;
+    coleta.fontes.localizadoresOrgao = { ...fonte, incompleta: true, motivo: 'Vieram 3 de 7 registros' };
+
+    const r = aplicarColeta(coleta, undefined, completa.catalogo);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erro).toContain('Mantive o catálogo');
+    // Sem catálogo anterior desta unidade, o pedaço entra (é melhor que nada).
+    expect(aplicarColeta(coleta).ok).toBe(true);
+  });
+
   it('reporta a falta do menu sem lançar', async () => {
     document.body.innerHTML = '<p>Link sem assinatura.</p>';
     const coleta = await coletarUnidadeNaAba();

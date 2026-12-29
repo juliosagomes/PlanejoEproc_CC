@@ -1,6 +1,6 @@
 import type { AtpRule, RegraAtpUnidade } from '@/domain';
 import { detalhesAtp } from '@/features/checklist/detalhesAtp';
-import { chaveNome } from '@/features/painel/presencaRegras';
+import { chaveExata, reguaDeNomes, type MesmoLocalizador } from '@/infra/eproc/nomeLocalizador';
 
 /* ============================================================================
  * CONFERIR O RECURSO COM A REGRA DO EPROC (decisoes.md#D-46)
@@ -14,10 +14,13 @@ import { chaveNome } from '@/features/painel/presencaRegras';
  * é outro, a conferência só avisa: mover seta é decisão do usuário.
  * ========================================================================== */
 
+const reguaFolgada = reguaDeNomes([]);
+
 /** Os outros localizadores, tirando o que já é a ponta da aresta (D-42). */
-function outros(doEproc: readonly string[], ponta: string): string[] {
-  const chave = chaveNome(ponta);
-  const sem = doEproc.filter((n) => chaveNome(n) !== chave);
+function outros(doEproc: readonly string[], ponta: string, mesmo: MesmoLocalizador): string[] {
+  // O de nome idêntico primeiro: "TRIAGEM" não pode tirar "🔔 TRIAGEM 🔔" da lista.
+  const daPonta = doEproc.find((n) => chaveExata(n) === chaveExata(ponta)) ?? doEproc.find((n) => mesmo(n, ponta));
+  const sem = doEproc.filter((n) => daPonta === undefined || chaveExata(n) !== chaveExata(daPonta));
   // A ponta não está entre eles: o primeiro do Eproc faz as vezes de ponta.
   return sem.length === doEproc.length ? sem.slice(1) : sem;
 }
@@ -30,10 +33,11 @@ export function regraDoEproc(
   regra: RegraAtpUnidade,
   atual: AtpRule | undefined,
   pontas: { origem: string; destino: string; pendurada?: boolean },
+  mesmo: MesmoLocalizador = reguaFolgada,
 ): AtpRule {
   const base: AtpRule = regra.detalhe ?? { implantar: false };
-  const outrasOrigens = regra.tipoOrigem === 'localizadores' ? outros(regra.origens, pontas.origem) : [];
-  const outrosDestinos = pontas.pendurada ? [] : outros(regra.destinos, pontas.destino);
+  const outrasOrigens = regra.tipoOrigem === 'localizadores' ? outros(regra.origens, pontas.origem, mesmo) : [];
+  const outrosDestinos = pontas.pendurada ? [] : outros(regra.destinos, pontas.destino, mesmo);
   const opcao = base.opcaoMultiplosLocalizadores ?? regra.opcaoOrigens;
   const { outrasOrigens: _o, outrosDestinos: _d, opcaoMultiplosLocalizadores: _m, ...resto } = base;
   return {
@@ -65,6 +69,7 @@ export function conferirRegra(
   regra: RegraAtpUnidade,
   atual: AtpRule | undefined,
   pontas: { origem: string; destino: string; pendurada?: boolean },
+  mesmo: MesmoLocalizador = reguaFolgada,
 ): Conferencia {
   const avisos: string[] = [];
   if (!regra.ativa) avisos.push('A regra está desativada no Eproc.');
@@ -73,7 +78,7 @@ export function conferirRegra(
   if (
     regra.tipoOrigem !== 'todos' &&
     origensEproc.length > 0 &&
-    !origensEproc.some((n) => chaveNome(n) === chaveNome(pontas.origem)) &&
+    !origensEproc.some((n) => mesmo(n, pontas.origem)) &&
     !(regra.tipoOrigem === 'nenhum' && pontas.origem.startsWith('Entrada por evento'))
   ) {
     avisos.push(`No Eproc a origem é ${origensEproc.join(regra.opcaoOrigens === 'AND' ? ' E ' : ' OU ')}.`);
@@ -81,7 +86,7 @@ export function conferirRegra(
   if (
     !pontas.pendurada &&
     regra.destinos.length > 0 &&
-    !regra.destinos.some((n) => chaveNome(n) === chaveNome(pontas.destino))
+    !regra.destinos.some((n) => mesmo(n, pontas.destino))
   ) {
     avisos.push(`No Eproc o destino é ${regra.destinos.join(' E ')}.`);
   }
@@ -89,7 +94,7 @@ export function conferirRegra(
   if (!regra.detalhe) return { pontas: avisos, campos: [], comDetalhe: false };
 
   const doPlano = new Map(detalhesAtp(atual ?? { implantar: false }).map((d) => [d.label, d.valor]));
-  const doEproc = new Map(detalhesAtp(regraDoEproc(regra, atual, pontas)).map((d) => [d.label, d.valor]));
+  const doEproc = new Map(detalhesAtp(regraDoEproc(regra, atual, pontas, mesmo)).map((d) => [d.label, d.valor]));
   const campos: DiferencaCampo[] = [];
   for (const label of new Set([...doEproc.keys(), ...doPlano.keys()])) {
     if (label === 'Observações') continue;

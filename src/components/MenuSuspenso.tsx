@@ -55,7 +55,12 @@ export function MenuSuspenso({
     return () => document.removeEventListener('mousedown', onDocPointer);
   }, [aberto]);
 
-  const fechar = () => setAberto(false);
+  // O item some com o menu e levaria o foco junto. De volta ao botão, ele tem de
+  // onde continuar, e a janela que o item abrir sabe a quem devolvê-lo.
+  const fechar = () => {
+    botaoRef.current?.focus();
+    setAberto(false);
+  };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {

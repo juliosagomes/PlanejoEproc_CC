@@ -42,3 +42,5 @@ coverage
 
 # Claude Code local
 .claude/settings.local.json
+dist-espelho
+espelho/saida

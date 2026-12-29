@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { nomeInvisivel, rotuloDescarte, sugerirDescarte } from '@/domain';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { SugestoesInput } from '@/components/SugestoesInput';
 import { useCanvasStore } from '@/features/canvas/store';
 import { useSugestoesLocalizador } from '@/features/catalogo/sugestoes';
@@ -30,6 +31,7 @@ export function DescarteModal({ open, onClose }: DescarteModalProps) {
     [catalogo, nomes],
   );
 
+  const janelaRef = useJanela(open, onClose);
   if (!open) return null;
 
   const incluir = (nome: string) => {
@@ -40,12 +42,12 @@ export function DescarteModal({ open, onClose }: DescarteModalProps) {
     <>
       <div className="scrim no-print" onClick={onClose} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"
         aria-label="Destinos de descarte"
         style={{ width: 'min(520px, 94vw)' }}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="px-5 pt-4 pb-3 flex items-start gap-3" style={{ borderBottom: '1px solid var(--borda)' }}>
           <div className="flex-1">

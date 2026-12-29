@@ -47,11 +47,34 @@ const pendentes: Record<Area, Map<string, string | null>> = {
 let despachoAgendado = false;
 
 /**
- * Chaves que **nós** acabamos de gravar. `chrome.storage.onChanged` dispara
- * para o próprio autor da escrita também; sem esse filtro, toda gravação local
- * acordaria a UI como se fosse mudança externa.
+ * Valores que **nós** acabamos de gravar, por chave e na ordem. O
+ * `chrome.storage.onChanged` dispara para o próprio autor da escrita também;
+ * sem esse filtro, toda gravação local acordaria a UI como se fosse mudança
+ * externa.
+ *
+ * Guardar o valor, e não só a chave, importa: o Chrome não dispara
+ * `onChanged` quando o valor gravado é igual ao que já estava, e uma chave
+ * marcada sem eco ficaria presa, engolindo a próxima mudança real de outra aba
+ * (que então seria sobrescrita por esta). Só o eco do mesmo valor é ignorado.
  */
-const escritasProprias = new Set<string>();
+const escritasProprias = new Map<string, (string | null)[]>();
+
+function marcarEscritaPropria(chave: string, valor: string | null): void {
+  const fila = escritasProprias.get(chave);
+  if (fila) fila.push(valor);
+  else escritasProprias.set(chave, [valor]);
+}
+
+/** `true` se `valor` é o eco de uma escrita nossa (e a consome). */
+function consumirEco(chave: string, valor: string | null): boolean {
+  const fila = escritasProprias.get(chave);
+  if (!fila) return false;
+  const i = fila.indexOf(valor);
+  if (i === -1) return false;
+  fila.splice(0, i + 1);
+  if (fila.length === 0) escritasProprias.delete(chave);
+  return true;
+}
 
 function notificar(chaves: string[]): void {
   if (chaves.length === 0) return;
@@ -84,7 +107,7 @@ function despachar(): void {
     const gravar: Record<string, string> = {};
     const remover: string[] = [];
     for (const [chave, valor] of lote) {
-      escritasProprias.add(chave);
+      marcarEscritaPropria(chave, valor);
       if (valor === null) remover.push(chave);
       else gravar[chave] = valor;
     }
@@ -140,6 +163,9 @@ export const chromeMirror: StorageLike = {
     return espelho.get(chave) ?? null;
   },
   setItem(chave, valor) {
+    // Gravar o mesmo valor não muda nada e não gera eco no Chrome; pular evita
+    // escrita à toa e a marca de escrita própria sem eco.
+    if (espelho.get(chave) === valor && !pendentes[areaDe(chave)].has(chave)) return;
     espelho.set(chave, valor);
     pendentes[areaDe(chave)].set(chave, valor);
     agendarDespacho();
@@ -159,7 +185,8 @@ export function assinarMudancaExterna(ouvinte: OuvinteExterno): () => void {
 function aplicarMudancas(mudancas: Record<string, chrome.storage.StorageChange>): void {
   const externas: string[] = [];
   for (const [chave, mudanca] of Object.entries(mudancas)) {
-    if (escritasProprias.delete(chave)) continue;
+    const novo = typeof mudanca.newValue === 'string' ? mudanca.newValue : null;
+    if (consumirEco(chave, novo)) continue;
     if (typeof mudanca.newValue === 'string') espelho.set(chave, mudanca.newValue);
     else espelho.delete(chave);
     externas.push(chave);

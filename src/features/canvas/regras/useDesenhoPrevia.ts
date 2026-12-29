@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { reguaDaUnidade } from '@/features/catalogo/reguaLocalizador';
 import { useUnidadeStore } from '@/features/catalogo/storeUnidade';
 import { useDescarteStore } from '@/features/descarte/store';
 import { planejarDesenho, type Desenho } from '../desenharRegra';
@@ -27,6 +28,7 @@ export function useDesenhoPrevia(): Desenho | null {
       {
         descarte,
         sistema: catalogo.localizadores.filter((l) => l.sistema).map((l) => l.sigla),
+        mesmo: reguaDaUnidade(catalogo),
         gerarId: (p) => `${p}_${semente}_${(i += 1)}`,
       },
     );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { loadDetalheAtp, saveDetalheAtp } from '@/infra/storage/preferenciaSincronizacao';
 import { useUnidadeStore } from '../storeUnidade';
 
@@ -20,6 +21,7 @@ export function DialogoSincronizarUnidade({ open, onClose }: DialogoSincronizarU
   const progresso = useUnidadeStore((s) => s.progressoAtp);
   const [detalhe, setDetalhe] = useState(loadDetalheAtp);
 
+  const janelaRef = useJanela(open, sincronizando ? undefined : onClose);
   if (!open) return null;
 
   const iniciar = () => {
@@ -31,6 +33,7 @@ export function DialogoSincronizarUnidade({ open, onClose }: DialogoSincronizarU
     <>
       <div className="scrim no-print" onClick={sincronizando ? undefined : onClose} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"

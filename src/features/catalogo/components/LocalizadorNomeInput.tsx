@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import CreatableSelect from 'react-select/creatable';
 import type { ActionMeta, InputActionMeta, StylesConfig } from 'react-select';
 import type { LocalizadorOrgao } from '@/domain';
+import { chaveExata } from '@/infra/eproc/nomeLocalizador';
 import { buscarAnotacao, useAnotacoesStore } from '../storeAnotacoes';
 import { BadgeSistema } from './BadgeSistema';
 
@@ -10,9 +11,13 @@ import { BadgeSistema } from './BadgeSistema';
  *
  * Funciona como um input normal — o usuário pode digitar livremente — mas
  * mostra sugestões do catálogo do órgão conforme a digitação. Quando o
- * usuário escolhe uma sugestão (clique ou Enter no item da lista), o nó é
- * marcado como já criado no Eproc; quando o usuário só digita texto livre,
- * `ja_criado` fica como estava.
+ * usuário escolhe uma sugestão (clique, ou setas e Enter), o nó é marcado como
+ * já criado no Eproc; quando o usuário só digita texto livre, `ja_criado` fica
+ * como estava.
+ *
+ * Enter logo depois de digitar fica com o que foi digitado. O padrão do
+ * react-select é aceitar o item destacado, que é o primeiro da lista: "Aguard"
+ * virava "Aguardando audiência", e já marcado como criado.
  *
  * Atalhos preservados:
  *  - Delete com input vazio cancela o nó (replica o comportamento do <input>
@@ -53,6 +58,9 @@ export function LocalizadorNomeInput({
   // O react-select Creatable controla o `inputValue` separado do `value` —
   // espelhamos para o estado externo sincronizar a cada keystroke.
   const [inputValue, setInputValue] = useState(value);
+  const [listaAberta, setListaAberta] = useState(false);
+  /** As setas andaram pela lista desde a última tecla digitada? */
+  const escolhendo = useRef(false);
 
   // Quando o `value` é alterado externamente (carregar plano, undo futuro),
   // realinha o input. Não dispara onChangeNome — só sincroniza espelho local.
@@ -95,8 +103,38 @@ export function LocalizadorNomeInput({
     // Outras actions ('menu-close', 'set-value', 'input-blur') são internas
     // do react-select; só nos interessa digitação real.
     if (meta.action === 'input-change') {
+      escolhendo.current = false;
       setInputValue(newInput);
       onChangeNome(newInput);
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Delete' && inputValue.length === 0) {
+      e.preventDefault();
+      onDeleteEmpty();
+      return;
+    }
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) {
+      escolhendo.current = true;
+      return;
+    }
+    if (e.key !== 'Enter' || !listaAberta || escolhendo.current || e.nativeEvent.isComposing) return;
+    const digitado = chaveExata(inputValue);
+    if (!digitado) return;
+    // Impede o react-select de aceitar o item destacado.
+    e.preventDefault();
+    setListaAberta(false);
+    // Nome igual ao de um item é o item: digitar inteiro vale por escolher.
+    const igual =
+      itens.find((it) => chaveExata(it.nome) === digitado) ??
+      itens.find((it) => chaveExata(it.nome).toLocaleUpperCase('pt-BR') === digitado.toLocaleUpperCase('pt-BR'));
+    if (igual) {
+      onPickFromCatalogo(igual);
+      setInputValue(igual.nome);
+    } else {
+      onChangeNome(digitado);
+      setInputValue(digitado);
     }
   };
 
@@ -165,12 +203,21 @@ export function LocalizadorNomeInput({
           </div>
         )
       }
-      onKeyDown={(e) => {
-        if (e.key === 'Delete' && inputValue.length === 0) {
-          e.preventDefault();
-          onDeleteEmpty();
-        }
+      onKeyDown={handleKeyDown}
+      menuIsOpen={listaAberta}
+      onMenuOpen={() => setListaAberta(true)}
+      onMenuClose={() => {
+        escolhendo.current = false;
+        setListaAberta(false);
       }}
+      createOptionPosition="first"
+      // A regra padrão compara também com o valor atual, que aqui é o próprio
+      // texto digitado: a opção "Usar … como nome livre" nunca aparecia.
+      isValidNewOption={(digitado) => {
+        const nome = chaveExata(digitado).toLocaleUpperCase('pt-BR');
+        return nome !== '' && !itens.some((it) => chaveExata(it.nome).toLocaleUpperCase('pt-BR') === nome);
+      }}
+      className="nome-localizador"
       classNamePrefix="rs"
       styles={styles}
       menuPortalTarget={typeof document !== 'undefined' ? document.body : null}

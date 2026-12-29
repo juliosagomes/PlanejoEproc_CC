@@ -48,6 +48,20 @@ jobs:
             echo "::error::eval/new Function no bundle da extensão — a CSP do MV3 bloqueia."
             exit 1
           fi
+          # O zip da loja vai sem `key` (decisoes.md#D-48), e sem o backend da
+          # lotação enquanto LOTACAO_DISPONIVEL estiver desligada.
+          if grep -q '"key"' dist-ext/manifest.json; then
+            echo "::error::manifest.json com key: esvazie CHAVE_PUBLICA antes do zip da loja."
+            exit 1
+          fi
+          if grep -q '"tabs"' dist-ext/manifest.json; then
+            echo "::error::manifest.json pede tabs, que a ficha da loja diz não pedir."
+            exit 1
+          fi
+          if grep -rl "script.google" dist-ext; then
+            echo "::error::Endereço do backend de lotação no build."
+            exit 1
+          fi
 
       - name: Compute version and zip
         id: pack

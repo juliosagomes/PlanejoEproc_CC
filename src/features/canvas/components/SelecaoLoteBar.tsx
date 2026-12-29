@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useMapasStore } from '@/features/mapas/store';
 import { useCanvasStore } from '../store';
+import { posicoesAlinhadas } from '../alinhar';
+import { retanguloDoNo } from '../grupoMudancas';
 import { confirmarApagarSelecao } from '../selecao';
 
 /**
@@ -38,12 +40,8 @@ export function SelecaoLoteBar() {
 
   if (total < 2) return null;
 
-  const alinhar = (eixo: 'x' | 'y') => {
-    const alvo = Math.min(...nos.map((n) => n.position[eixo]));
-    moverNos(
-      Object.fromEntries(nos.map((n) => [n.id, { ...n.position, [eixo]: alvo }])),
-    );
-  };
+  const alinhar = (forma: 'coluna' | 'linha') =>
+    moverNos(posicoesAlinhadas(nos.map(retanguloDoNo), forma));
 
   const rotulo = [
     nos.length > 0 && `${nos.length} localizador${nos.length > 1 ? 'es' : ''}`,
@@ -57,10 +55,10 @@ export function SelecaoLoteBar() {
       <span className="selecao-lote-n">{rotulo}</span>
       {!somenteLeitura && nos.length >= 2 && (
         <>
-          <button type="button" className="selecao-lote-btn" onClick={() => alinhar('x')} title="Alinhar à esquerda, em coluna">
+          <button type="button" className="selecao-lote-btn" onClick={() => alinhar('coluna')} title="Alinhar à esquerda, em coluna">
             Alinhar em coluna
           </button>
-          <button type="button" className="selecao-lote-btn" onClick={() => alinhar('y')} title="Alinhar pelo topo, em linha">
+          <button type="button" className="selecao-lote-btn" onClick={() => alinhar('linha')} title="Alinhar pelo topo, em linha">
             Alinhar em linha
           </button>
         </>
@@ -127,7 +125,10 @@ export function SelecaoLoteBar() {
           type="button"
           className="selecao-lote-btn selecao-lote-perigo"
           onClick={() => {
-            if (confirmarApagarSelecao(nos.length, arestas.length)) deleteSelecao();
+            const s = useCanvasStore.getState();
+            const pecas = [...s.notas, ...s.entradas].filter((p) => p.selected).length;
+            const molduras = s.grupos.filter((g) => g.selected).length;
+            if (confirmarApagarSelecao(nos.length, arestas.length, pecas, molduras)) deleteSelecao();
           }}
           title="Apagar a seleção (Delete)"
         >

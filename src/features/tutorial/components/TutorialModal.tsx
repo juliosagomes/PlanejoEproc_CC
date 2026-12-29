@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { ILUSTRACOES } from '../ilustracoes';
 import {
   anterior,
@@ -31,16 +32,12 @@ export function TutorialModal({ open, onFechar }: TutorialModalProps) {
   const [indice, setIndice] = useState(0);
   const tituloId = useId();
 
-  // Esc fecha, e ←/→ navegam. O guarda de INPUT/TEXTAREA espelha o atalho de
-  // Delete do `App.tsx`: aqui não há campo de texto hoje, mas um slide futuro
-  // com um campo herdaria o bug de "digitei e o tutorial pulou".
+  // ←/→ navegam; o Esc é do `useJanela`. O guarda de INPUT/TEXTAREA espelha o
+  // atalho de Delete do `App.tsx`: aqui não há campo de texto hoje, mas um slide
+  // futuro com um campo herdaria o bug de "digitei e o tutorial pulou".
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onFechar();
-        return;
-      }
       const alvo = e.target as HTMLElement | null;
       const tag = alvo?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || alvo?.isContentEditable) return;
@@ -49,7 +46,7 @@ export function TutorialModal({ open, onFechar }: TutorialModalProps) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onFechar]);
+  }, [open]);
 
   // Reabrir pela barra lateral começa do início — quem pediu para rever quer o
   // roteiro inteiro, não o slide em que desistiu da última vez.
@@ -57,6 +54,7 @@ export function TutorialModal({ open, onFechar }: TutorialModalProps) {
     if (open) setIndice(0);
   }, [open]);
 
+  const janelaRef = useJanela(open, onFechar);
   if (!open) return null;
 
   const passo = PASSOS[limitar(indice)];
@@ -72,6 +70,7 @@ export function TutorialModal({ open, onFechar }: TutorialModalProps) {
     <>
       <div className="scrim no-print" onClick={onFechar} />
       <div
+        ref={janelaRef}
         className="modal no-print"
         role="dialog"
         aria-modal="true"

@@ -30,6 +30,11 @@ export interface FonteBruta {
   rotulos?: string[];
   /** Total anunciado pela tela ("179 registros"), quando houver. */
   totalAnunciado?: number;
+  /**
+   * A paginação parou antes do total anunciado (erro do servidor, sessão
+   * expirada, página repetida). O que veio é só um pedaço da lista.
+   */
+  incompleta?: boolean;
 }
 
 export interface ColetaUnidade {

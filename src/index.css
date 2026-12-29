@@ -479,6 +479,9 @@ body {
   .react-flow__controls-button svg {
     fill: var(--texto-2);
   }
+  .react-flow__controls-button:hover {
+    background: var(--superficie-2, var(--superficie)) !important;
+  }
 
   /* ---------- Localizador (nó custom) ---------- */
   .pj-node {
@@ -1176,6 +1179,15 @@ body {
     font-weight: 600;
     color: var(--badge-texto);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  /* Recurso anunciado e ainda desligado (decisoes.md#D-48). */
+  .selo-em-breve {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--badge-fundo);
+    color: var(--badge-texto);
+    font-size: 10.5px;
+    font-weight: 600;
   }
   .badge-count.complete {
     background: var(--ok-suave);
@@ -1918,7 +1930,8 @@ body {
 .doc-folha .ProseMirror table.leg td, .doc-folha .ProseMirror table.leg th { outline: 1px dashed var(--p-borda); outline-offset: -1px; }
 
 /* ---------- Regra de ATP em português e navegação pelos blocos (D-45) ---------- */
-.frase-regra { margin: 0; padding: 10px 20px 11px; background: var(--superficie-2); border-bottom: 1px solid var(--borda); font-size: 13px; line-height: 1.6; color: var(--texto-2); }
+/* Frase com muitas origens rola dentro de si e não toma a janela (o rodapé com "Concluído" tem de ficar visível). */
+.frase-regra { flex-shrink: 0; max-height: min(30vh, 220px); overflow-y: auto; margin: 0; padding: 10px 20px 11px; background: var(--superficie-2); border-bottom: 1px solid var(--borda); font-size: 13px; line-height: 1.6; color: var(--texto-2); }
 .frase-regra .rot { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-3); margin-bottom: 2px; }
 .frase-regra b { color: var(--texto); font-weight: 600; }
 .frase-falta { border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: var(--aviso-texto); border-bottom: 1px dashed var(--aviso); cursor: pointer; }
@@ -1952,3 +1965,27 @@ body {
 .ligacao:hover { border-color: var(--borda-forte); background: var(--superficie-2); }
 .ligacao .alvo { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ligacao .res { display: block; font-weight: 400; color: var(--texto-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Foco do teclado ----------
+   Fora do `@layer` de propósito: lá dentro o Tailwind descarta a regra cujas
+   classes não aparecem no código, e as do ReactFlow e do react-select são
+   montadas pelas bibliotecas. */
+
+/* No próprio item o contorno acompanharia a caixa do ReactFlow, com cantos
+   retos; no conteúdo, segue o desenho do cartão. */
+.react-flow__node:focus-visible > * {
+  outline: 3px solid var(--destaque);
+  outline-offset: 3px;
+}
+.react-flow__edge:focus-visible > path:first-child {
+  stroke: var(--destaque);
+  stroke-width: 4;
+}
+.modal:focus {
+  outline: none;
+}
+/* O react-select esconde o texto digitado depois de escolher, contando com o
+   valor por baixo. Aqui o texto é o próprio valor, e o nome sumia do campo. */
+.nome-localizador .rs__input {
+  opacity: 1 !important;
+}

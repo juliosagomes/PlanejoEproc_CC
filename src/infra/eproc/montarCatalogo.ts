@@ -10,7 +10,7 @@ import {
   type RegraAtpUnidade,
   type UnidadeEproc,
 } from '@/domain';
-import { semDecoracao } from './nomeLocalizador';
+import { chaveExata, semDecoracao } from './nomeLocalizador';
 import type { OpcaoLocalizador } from './parseSelectLocalizadores';
 
 /**
@@ -30,16 +30,24 @@ export function anexarIds(
   daListagem: LocalizadorUnidade[],
   doSelect: OpcaoLocalizador[],
 ): { itens: LocalizadorUnidade[]; casados: number } {
-  const porSigla = new Map<string, string>();
+  // Primeiro a sigla exata; a canonizada só quando ela aponta para um id só.
+  // Sem a exata primeiro, "URGENTE" e "🚨 URGENTE 🚨" pegavam o mesmo id.
+  const exata = new Map<string, string>();
+  const canon = new Map<string, string | null>();
   for (const opcao of doSelect) {
-    const chave = semDecoracao(opcao.sigla);
-    if (!chave || porSigla.has(chave)) continue;
-    porSigla.set(chave, opcao.eprocId);
+    const k = chaveExata(opcao.sigla);
+    if (k && !exata.has(k)) exata.set(k, opcao.eprocId);
+    const c = semDecoracao(opcao.sigla);
+    if (!c) continue;
+    const ja = canon.get(c);
+    if (ja === undefined) canon.set(c, opcao.eprocId);
+    else if (ja !== opcao.eprocId) canon.set(c, null);
   }
 
   let casados = 0;
   const itens = daListagem.map((item) => {
-    const eprocId = porSigla.get(semDecoracao(item.sigla));
+    const eprocId =
+      exata.get(chaveExata(item.sigla)) ?? canon.get(semDecoracao(item.sigla)) ?? undefined;
     if (!eprocId) return item;
     casados += 1;
     return { ...item, eprocId };
@@ -48,7 +56,12 @@ export function anexarIds(
   return { itens, casados };
 }
 
-/** Deduplica por sigla canonizada, preservando a ordem de chegada. */
+/**
+ * Deduplica por sigla exata (a menos de espaços), preservando a ordem de
+ * chegada. A repetição que existe de fato é a mesma linha vinda de duas
+ * páginas; siglas que só diferem por emoji ou pontuação são localizadores
+ * distintos na unidade.
+ */
 export function deduplicar(itens: LocalizadorUnidade[]): {
   itens: LocalizadorUnidade[];
   duplicados: number;
@@ -58,7 +71,7 @@ export function deduplicar(itens: LocalizadorUnidade[]): {
   let duplicados = 0;
 
   for (const item of itens) {
-    const chave = semDecoracao(item.sigla);
+    const chave = chaveExata(item.sigla);
     if (chave && vistos.has(chave)) {
       duplicados += 1;
       continue;

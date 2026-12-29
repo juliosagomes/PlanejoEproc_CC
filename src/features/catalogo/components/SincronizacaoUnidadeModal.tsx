@@ -1,5 +1,6 @@
 import type { FonteId, FonteResultado } from '@/domain';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { useUnidadeStore } from '../storeUnidade';
 
 const ROTULO_FONTE: Record<FonteId, string> = {
@@ -30,6 +31,7 @@ export function SincronizacaoUnidadeModal({ onFechar }: SincronizacaoUnidadeModa
   const resumo = useUnidadeStore((s) => s.ultimoResumo);
   const catalogo = useUnidadeStore((s) => s.catalogo);
 
+  const janelaRef = useJanela(!!erro || !!resumo, onFechar);
   if (!erro && !resumo) return null;
 
   const falhou = erro !== null;
@@ -45,6 +47,7 @@ export function SincronizacaoUnidadeModal({ onFechar }: SincronizacaoUnidadeModa
     <>
       <div className="scrim no-print" onClick={onFechar} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"

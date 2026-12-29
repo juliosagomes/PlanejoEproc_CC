@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Icon } from '@/components/Icon';
+import { useJanela } from '@/components/useJanela';
 import { useCatalogoStore } from '../store';
 import { selectTotalAnotacoes, useAnotacoesStore } from '../storeAnotacoes';
 import { CatalogoRecursos } from './CatalogoRecursos';
@@ -56,6 +57,7 @@ export function CatalogoOrgaoModal({ open, onClose }: CatalogoOrgaoModalProps) {
     if (!open) resetMensagens();
   }, [open, resetMensagens]);
 
+  const janelaRef = useJanela(open, onClose);
   if (!open) return null;
 
   const escolherArquivo = () => {
@@ -98,6 +100,7 @@ export function CatalogoOrgaoModal({ open, onClose }: CatalogoOrgaoModalProps) {
     <>
       <div className="scrim no-print" onClick={onClose} />
       <div
+        ref={janelaRef}
         className="modal"
         role="dialog"
         aria-modal="true"

@@ -88,7 +88,13 @@ function LocalizadorPanel({ node, onGerenciarSetores }: Omit<NodePanelProps, 'on
             autoFocus={!somenteLeitura}
             onChangeNome={onChangeNome}
             onPickFromCatalogo={onPickFromCatalogo}
-            onDeleteEmpty={() => deleteNode(node.id)}
+            onDeleteEmpty={() => {
+              // Segurar Delete para limpar o nome não pode apagar o localizador
+              // inteiro, com as setas e as regras, sem perguntar.
+              if (window.confirm('Apagar este localizador do plano, com as setas e as regras dele?')) {
+                deleteNode(node.id);
+              }
+            }}
           />
           {data.sistema && (
             <div className="text-[11.5px] text-texto-3 leading-snug mt-1.5">

@@ -710,3 +710,28 @@ describe('regras que não movem e entradas por evento (D-38)', () => {
     });
   });
 });
+
+describe('recurso só com nome ao lado de uma regra a implantar (caça a bugs, B04-1)', () => {
+  it('a Preferência só anotada continua no checklist, com a marcação', () => {
+    const nodes = [
+      { id: 'n1', position: { x: 0, y: 0 }, data: { nome: 'A', ja_criado: false, flags: [] } },
+      { id: 'n2', position: { x: 0, y: 0 }, data: { nome: 'B', ja_criado: false, flags: [] } },
+    ] as Localizador[];
+    const subs = [
+      { id: 's1', categoria: 'Preferência', nome: 'Pref só anotada', ja_criado: true },
+      { id: 's2', categoria: 'Modelo', nome: 'Modelo X', ja_criado: false },
+    ] as Subitem[];
+    const aresta = (itens: Subitem[]) =>
+      [{ id: 'e1', source: 'n1', target: 'n2', data: { kind: 'atp', resumo: '', observacao: '', subitems: itens } }] as Edge[];
+
+    const antes = contarChecklist(deriveChecklist(nodes, aresta(subs)));
+    const comRegra = [
+      ...subs,
+      { id: 's3', categoria: 'Regra de ATP', nome: 'Regra 10', ja_criado: false, atp: { implantar: true } as AtpRule },
+    ] as Subitem[];
+    const depois = contarChecklist(deriveChecklist(nodes, aresta(comRegra)));
+
+    expect(antes.done).toBe(1);
+    expect(depois.done).toBe(1);
+  });
+});

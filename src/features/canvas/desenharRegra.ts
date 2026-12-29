@@ -10,7 +10,7 @@ import {
   type RegraSemMover,
   type Subitem,
 } from '@/domain';
-import { chaveNome } from '@/features/painel/presencaRegras';
+import { chaveExata, chaveNome, reguaDeNomes, type MesmoLocalizador } from '@/infra/eproc/nomeLocalizador';
 import { regraDoEproc } from './conferirRegra';
 
 /* ============================================================================
@@ -80,6 +80,8 @@ export interface ContextoDesenho {
   descarte: readonly string[];
   /** Nomes de localizadores de sistema no catálogo da unidade (D-23). */
   sistema: readonly string[];
+  /** A régua de "mesmo localizador" da unidade (D-50). Sem ela, vale a folgada. */
+  mesmo?: MesmoLocalizador;
   gerarId: (prefixo: string) => string;
 }
 
@@ -124,7 +126,7 @@ export function planejarDesenho(
   const entradas = [...quadro.entradas];
   const arestas = quadro.edges.map((e) => ({ id: e.id, source: e.source, target: e.target }));
   const jaDesenhadas = regrasNoQuadro(quadro);
-  const sistema = new Set(ctx.sistema.map(chaveNome));
+  const mesmo = ctx.mesmo ?? reguaDeNomes(ctx.sistema, regras.flatMap(nomesDaRegra));
 
   const maxX = Math.max(0, ...quadro.nodes.map((n) => n.position.x), ...quadro.entradas.map((e) => e.position.x));
   const minY = Math.min(...[...quadro.nodes, ...quadro.entradas].map((n) => n.position.y), 0);
@@ -139,21 +141,34 @@ export function planejarDesenho(
   const aoLadoDe = (id: string): Position => {
     const base = nos.find((n) => n.id === id)?.position ?? entradas.find((e) => e.id === id)?.position;
     if (!base) return proximaLivre();
-    const k = vizinhos.get(id) ?? 0;
+    let k = vizinhos.get(id) ?? 0;
+    const vaga = () => ({ x: base.x + LARGURA_COLUNA, y: base.y + k * ALTURA_LINHA });
+    // O lugar pode já ter dono: o vizinho que a pessoa desenhou antes.
+    const ocupada = (p: Position) =>
+      nos.some((n) => Math.abs(n.position.x - p.x) < LARGURA_COLUNA / 2 && Math.abs(n.position.y - p.y) < ALTURA_LINHA / 2);
+    while (ocupada(vaga())) k += 1;
     vizinhos.set(id, k + 1);
-    return { x: base.x + LARGURA_COLUNA, y: base.y + k * ALTURA_LINHA };
+    return vaga();
   };
 
-  const acharNo = (nome: string) => nos.find((n) => chaveNome(n.nome) === chaveNome(nome));
+  const acharNo = (nome: string) =>
+    nos.find((n) => chaveExata(n.nome) === chaveExata(nome)) ?? nos.find((n) => mesmo(n.nome, nome));
   const garantirNo = (nome: string, perto?: string): string => {
     const achado = acharNo(nome);
     if (achado) return achado.id;
     const id = ctx.gerarId('n');
     const position = perto ? aoLadoDe(perto) : proximaLivre();
-    const ehSistema = sistema.has(chaveNome(nome));
+    const ehSistema = ctx.sistema.some((s) => mesmo(s, nome));
+    const parecido = nos.find((n) => chaveNome(n.nome) === chaveNome(nome));
     nos.push({ id, nome, position });
     op.novosNos.push({ id, position, nome, sistema: ehSistema });
     efeitos.push({ tipo: 'novo', texto: `Localizador "${nome}" entra no plano${ehSistema ? ', de sistema' : ', já marcado como criado'}.` });
+    if (parecido) {
+      efeitos.push({
+        tipo: 'aviso',
+        texto: `O plano já tem "${parecido.nome}", de nome parecido. Na unidade são localizadores diferentes, por isso "${nome}" entra à parte.`,
+      });
+    }
     return id;
   };
 
@@ -169,8 +184,18 @@ export function planejarDesenho(
     let origemId: string;
     let origemNome: string;
     const candidatas = regra.tipoOrigem === 'localizadores' ? regra.origens : (regra.filtroContem ?? []);
+    // Regra de limpeza: o destino é uma das origens ("tira PETIÇÃO e deixa em
+    // CUMPRIMENTO"). Ela não move o processo, então fica pendurada no
+    // localizador que permanece, e não vira seta que sai e volta para ele.
+    const destinosReais = regra.destinos.filter((d) => !ehDestinoDescarte(d, ctx.descarte));
+    const ficaEm =
+      regra.tipoOrigem === 'localizadores' &&
+      destinosReais.length > 0 &&
+      destinosReais.every((d) => regra.origens.some((o) => chaveExata(o) === chaveExata(d)))
+        ? (destinosReais[0] as string)
+        : null;
     if (regra.tipoOrigem !== 'todos' && candidatas.length > 0) {
-      origemNome = candidatas.find((c) => acharNo(c)) ?? (candidatas[0] as string);
+      origemNome = ficaEm ?? candidatas.find((c) => acharNo(c)) ?? (candidatas[0] as string);
       origemId = garantirNo(origemNome);
       if (regra.tipoOrigem === 'nenhum') {
         efeitos.push({ tipo: 'aviso', texto: `No Eproc a origem é "Nenhum". O filtro aponta para "${origemNome}", que vira a origem desenhada.` });
@@ -206,6 +231,24 @@ export function planejarDesenho(
         atp: regra.detalhe ? atp : { ...atp, observacoes: resumoDaLista(regra) },
       };
     };
+
+    if (ficaEm !== null) {
+      const tiradas = regra.origens.filter((o) => !reais.some((d) => chaveExata(d) === chaveExata(o)));
+      op.penduradas.push({
+        nodeId: origemId,
+        regra: {
+          ...subitemBase(ficaEm, true),
+          categoria: 'Regra de ATP',
+          efeito: 'limpeza',
+          ...(tiradas[0] ? { tira: tiradas[0] } : {}),
+        },
+      });
+      efeitos.push({
+        tipo: 'aviso',
+        texto: `Regra ${n} tira ${tiradas.length > 0 ? tiradas.map((t) => `"${t}"`).join(', ') : 'outro localizador'} e deixa o processo em "${ficaEm}": fica pendurada em "${ficaEm}".`,
+      });
+      continue;
+    }
 
     if (reais.length === 0) {
       if (op.novasEntradas.some((e) => e.id === origemId) || entradas.some((e) => e.id === origemId)) {
@@ -243,7 +286,7 @@ export function planejarDesenho(
       efeitos.push({ tipo: 'novo', texto: `Transição ATP "${origemNome}" → "${destinoNome}" com o recurso Regra ${n}.` });
     }
     if (subitem.atp?.outrosDestinos?.length) {
-      efeitos.push({ tipo: 'aviso', texto: `Também leva para ${subitem.atp.outrosDestinos.join(', ')}: ficam em "Outros localizadores DESTINO", sem seta (D-42).` });
+      efeitos.push({ tipo: 'aviso', texto: `Também leva para ${subitem.atp.outrosDestinos.join(', ')}: ficam em "Outros localizadores DESTINO", sem seta.` });
     }
     if (subitem.atp?.outrasOrigens?.length) {
       const cond = subitem.atp.opcaoMultiplosLocalizadores === 'AND' ? 'E' : 'OU';

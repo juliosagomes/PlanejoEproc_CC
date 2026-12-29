@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { RegraAtpUnidade } from '@/domain';
+import { reguaDeNomes } from '@/infra/eproc/nomeLocalizador';
 import { setEscopo } from '@/infra/storage';
 import { planejarDesenho, type QuadroDesenho } from './desenharRegra';
 import { cancelPersist, useCanvasStore } from './store';
@@ -99,6 +100,58 @@ describe('planejarDesenho (D-47)', () => {
   });
 });
 
+describe('nomes que só diferem no emoji (D-50)', () => {
+  const gemeos = ['🔔 TRIAGEM 🔔', 'TRIAGEM'];
+  const comTriagem = (): QuadroDesenho => ({
+    nodes: [
+      { id: 'laudo', position: { x: 0, y: 0 }, data: { nome: 'Ag. Laudo Pericial ⏳' } },
+      { id: 'tri', position: { x: 300, y: 0 }, data: { nome: 'TRIAGEM' } },
+    ],
+    edges: [],
+    entradas: [],
+  });
+
+  it('a regra vai para o localizador dela, e a prévia avisa do parecido', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(7, { destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(gemeos) },
+    );
+    expect(d.operacoes.novosNos.map((n) => n.nome)).toEqual(['🔔 TRIAGEM 🔔']);
+    expect(d.operacoes.novasArestas[0]?.target).toBe(d.operacoes.novosNos[0]?.id);
+    expect(d.efeitos.some((e) => e.tipo === 'aviso' && e.texto.includes('já tem "TRIAGEM"'))).toBe(true);
+  });
+
+  it('o localizador novo não nasce em cima do que já está ao lado da origem', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(7, { destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(gemeos) },
+    );
+    expect(d.operacoes.novosNos[0]?.position).toEqual({ x: 320, y: 110 });
+  });
+
+  it('de um para o outro é uma seta, e não regra de limpeza', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(8, { origens: ['TRIAGEM'], destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(gemeos) },
+    );
+    expect(d.operacoes.penduradas).toEqual([]);
+    expect(d.operacoes.novasArestas).toEqual([expect.objectContaining({ source: 'tri' })]);
+  });
+
+  it('com um só na unidade, reaproveita o nó escrito sem o emoji', () => {
+    const d = planejarDesenho(
+      comTriagem(),
+      [regra(9, { destinos: ['🔔 TRIAGEM 🔔'] })],
+      { ...ctx, mesmo: reguaDeNomes(['🔔 TRIAGEM 🔔']) },
+    );
+    expect(d.operacoes.novosNos).toEqual([]);
+    expect(d.operacoes.novasArestas[0]?.target).toBe('tri');
+  });
+});
+
 describe('desenharRegras na store', () => {
   beforeEach(() => {
     cancelPersist();
@@ -133,5 +186,35 @@ describe('desenharRegras na store', () => {
     const d = planejarDesenho({ nodes: useCanvasStore.getState().nodes, edges: [], entradas: [] }, [regra(1, { destinos: ['Novo'] })], ctx);
     useCanvasStore.getState().desenharRegras(d.operacoes);
     expect(useCanvasStore.getState().nodes).toHaveLength(1);
+  });
+});
+
+describe('regra de limpeza (caça a bugs, B03-3)', () => {
+  it('destino igual a uma das origens fica pendurada no localizador que permanece, sem seta de volta', () => {
+    const quadro = {
+      nodes: [{ id: 'nX', position: { x: 0, y: 0 }, data: { nome: 'CUMPRIMENTO' } }],
+      edges: [],
+      entradas: [],
+    } as unknown as QuadroDesenho;
+    const regra = {
+      numero: 55,
+      tipoOrigem: 'localizadores',
+      origens: ['PETIÇÃO', 'CUMPRIMENTO'],
+      destinos: ['CUMPRIMENTO'],
+      opcaoOrigens: 'AND',
+      tipoControle: 'Por Evento',
+      ativa: true,
+    } as unknown as RegraAtpUnidade;
+    let k = 0;
+    const d = planejarDesenho(quadro, [regra], { descarte: [], sistema: [], gerarId: (p: string) => `${p}${++k}` } as never);
+
+    expect(d.operacoes.novasArestas).toEqual([]);
+    expect(d.operacoes.penduradas).toHaveLength(1);
+    const p = d.operacoes.penduradas[0]!;
+    expect(p.nodeId).toBe('nX');
+    expect(p.regra.efeito).toBe('limpeza');
+    expect(p.regra.tira).toBe('PETIÇÃO');
+    // Não cria um nó PETIÇÃO só para servir de origem.
+    expect(d.operacoes.novosNos).toEqual([]);
   });
 });

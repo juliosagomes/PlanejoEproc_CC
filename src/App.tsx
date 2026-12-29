@@ -10,7 +10,12 @@ import { BarraBusca } from '@/features/busca/components/BarraBusca';
 import { PaletaBusca, type ComandoBusca } from '@/features/busca/components/PaletaBusca';
 import { EdgePanel } from '@/features/canvas/components/EdgePanel';
 import { FlowCanvas } from '@/features/canvas/components/FlowCanvas';
-import { confirmarApagarSelecao } from '@/features/canvas/selecao';
+import {
+  confirmarApagarSelecao,
+  confirmarDesfazerGrupo,
+  deleteValeNoQuadro,
+  useUltimoGesto,
+} from '@/features/canvas/selecao';
 import { EntradaPanel } from '@/features/canvas/components/EntradaPanel';
 import { GrupoPanel } from '@/features/canvas/components/GrupoPanel';
 import { NotaPanel } from '@/features/canvas/components/NotaPanel';
@@ -32,6 +37,7 @@ import { TelaMapas } from '@/features/mapas/components/TelaMapas';
 import { flushMapas } from '@/features/mapas/store';
 import type { AlvoNoFluxo } from '@/features/mapas/verNoFluxo';
 import { PainelUnidade } from '@/features/painel/components/PainelUnidade';
+import { AvisoPlanoDanificado } from '@/features/plans/AvisoPlanoDanificado';
 import { CodigosLotacaoModal } from '@/features/sessao/components/CodigosLotacaoModal';
 import { SetoresModal } from '@/features/setores/components/SetoresModal';
 import { DescarteModal } from '@/features/descarte/components/DescarteModal';
@@ -48,14 +54,19 @@ import {
   PlanoBundleSchema,
   PlanoSchema,
   type PlanIndexEntry,
+  type PlanoDanificado,
+  aoCriarPlanoNoSave,
   criarPlano,
+  dispensarDanificados,
   duplicarPlano,
   excluirTodosPlanos,
   getAtivoId,
   importarPlano,
   importarPlanos,
   listPlanos,
+  listarDanificados,
   loadPlano,
+  planKey,
   planoVazio,
   renomearPlano,
   setAtivo,
@@ -106,6 +117,7 @@ function Editor() {
   const setPlanoNome = useCanvasStore((s) => s.setPlanoNome);
   const setFiltroFlags = useCanvasStore((s) => s.setFiltroFlags);
   const loadPlanoAcao = useCanvasStore((s) => s.loadPlano);
+  const atualizarPlanoAcao = useCanvasStore((s) => s.atualizarPlano);
   const createNode = useCanvasStore((s) => s.createNode);
 
   const [showChecklist, setShowChecklist] = useState(false);
@@ -172,14 +184,22 @@ function Editor() {
   // exibe `planoNome` (ao vivo) para o ativo e o nome do índice para o resto.
   const [planos, setPlanos] = useState<PlanIndexEntry[]>([]);
   const [ativoId, setAtivoId] = useState<string | null>(null);
+  const ativoIdRef = useRef(ativoId);
+  ativoIdRef.current = ativoId;
+
+  const [danificados, setDanificados] = useState<PlanoDanificado[]>([]);
 
   const refreshPlanos = useCallback(() => {
     setPlanos(listPlanos());
     setAtivoId(getAtivoId());
+    setDanificados(listarDanificados());
   }, []);
 
   useEffect(() => {
     refreshPlanos();
+    // Num silo vazio, quem cria o plano é o primeiro save. Sem ouvir isso, o
+    // cabeçalho seguia dizendo "Nenhum plano salvo", sem deixar dar nome.
+    return aoCriarPlanoNoSave(refreshPlanos);
   }, [refreshPlanos]);
 
   // Os catálogos e as anotações só podem ser lidos DEPOIS que `main.tsx`
@@ -238,15 +258,13 @@ function Editor() {
   // Atalho Delete remove a seleção (a menos que o foco esteja em input).
   // Backspace fica fora — em Mac é a tecla "Delete" comum, e capturá-la
   // surpreenderia usuários acostumados a "voltar" do navegador.
+  const gestoNoQuadro = useUltimoGesto();
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key !== 'Delete') return;
       if (telaRef.current !== 'fluxo') return;
       if (useCanvasStore.getState().somenteLeitura) return;
-      const t = e.target as HTMLElement | null;
-      if (!t) return;
-      const tag = t.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || t.isContentEditable) return;
+      if (!deleteValeNoQuadro(e.target, gestoNoQuadro.current)) return;
       const store = useCanvasStore.getState();
       const nos = store.nodes.filter((n) => n.selected).length;
       const arestas = store.edges.filter((edge) => edge.selected).length;
@@ -254,20 +272,21 @@ function Editor() {
       const pecas = [...store.notas, ...store.entradas].filter((p) => p.selected).length;
       if (nos + arestas + molduras + pecas > 1) {
         e.preventDefault();
-        if (confirmarApagarSelecao(nos, arestas, pecas)) store.deleteSelecao();
+        if (confirmarApagarSelecao(nos, arestas, pecas, molduras)) store.deleteSelecao();
         return;
       }
       const id = store.selectedId;
       if (!id) return;
       e.preventDefault();
-      if (store.grupos.some((g) => g.id === id)) store.removerGrupo(id);
-      else if ([...store.notas, ...store.entradas].some((p) => p.id === id)) store.removerPeca(id);
+      if (store.grupos.some((g) => g.id === id)) {
+        if (confirmarDesfazerGrupo(id, store.edges)) store.removerGrupo(id);
+      } else if ([...store.notas, ...store.entradas].some((p) => p.id === id)) store.removerPeca(id);
       else if (store.nodes.some((n) => n.id === id)) store.deleteNode(id);
       else if (store.edges.some((edge) => edge.id === id)) store.deleteEdge(id);
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [gestoNoQuadro]);
 
   /* ============================================================================
    * Ações de plano
@@ -350,9 +369,11 @@ function Editor() {
 
     if (eraAtivo) {
       const novoAtivoId = getAtivoId();
-      loadPlanoAcao(
-        novoAtivoId !== null ? loadPlano(novoAtivoId) : planoVazio(),
-      );
+      if (novoAtivoId !== null) loadPlanoAcao(loadPlano(novoAtivoId));
+      // Saiu o último: no modo local já nasce outro, com nome para trocar. Numa
+      // lotação, um plano em branco iria ao servidor; ele só nasce no 1º save.
+      else if (sessao?.tipo === 'local') loadPlanoAcao(criarPlano().plano);
+      else loadPlanoAcao(planoVazio());
     }
     refreshPlanos();
   };
@@ -423,9 +444,12 @@ function Editor() {
         const planoResult = PlanoSchema.safeParse(parsed);
         if (planoResult.success) {
           flushPersist();
-          importarPlano(planoResult.data);
+          const { id: importadoId } = importarPlano(planoResult.data);
           hidratarSetores(somenteLeitura);
-          loadPlanoAcao(planoResult.data);
+          // Relê do storage: hidratarSetores funde os setores do arquivo com os
+          // da unidade e regrava o plano com os ids novos. Carregar o objeto do
+          // arquivo traria os ids antigos, e o próximo save apagaria os setores.
+          loadPlanoAcao(loadPlano(importadoId));
           refreshPlanos();
           return;
         }
@@ -501,12 +525,27 @@ function Editor() {
    * então ele não aparece aqui.
    * ======================================================================== */
 
-  const recarregarDoStorage = useCallback(() => {
-    refreshPlanos();
-    hidratarSetores(somenteLeitura);
-    const atual = getAtivoId();
-    loadPlanoAcao(atual !== null ? loadPlano(atual) : planoVazio());
-  }, [refreshPlanos, hidratarSetores, somenteLeitura, loadPlanoAcao]);
+  const recarregarDoStorage = useCallback(
+    (chaves: string[]) => {
+      const atual = getAtivoId();
+      const trocou = atual !== ativoIdRef.current;
+      // A outra aba apagou o plano daqui: o que estava por gravar era dele, e
+      // não pode cair no plano que vai aparecer no lugar.
+      if (trocou) cancelPersist();
+      hidratarSetores(somenteLeitura);
+      refreshPlanos();
+      if (trocou) {
+        loadPlanoAcao(atual !== null ? loadPlano(atual) : planoVazio());
+        return;
+      }
+      // Mudou outro plano, ou só o índice: o que está na tela não se mexe.
+      const chave = atual === null ? null : planKey(atual);
+      const setores = chaves.some((c) => c.endsWith(':setores'));
+      if (atual === null || chave === null || !(chaves.includes(chave) || setores)) return;
+      atualizarPlanoAcao(loadPlano(atual));
+    },
+    [refreshPlanos, hidratarSetores, somenteLeitura, loadPlanoAcao, atualizarPlanoAcao],
+  );
 
   useSincronizacaoExterna({ aoMudarPlanos: recarregarDoStorage });
 
@@ -686,6 +725,13 @@ function Editor() {
       <DescarteModal open={showDescarte} onClose={() => setShowDescarte(false)} />
       <SyncResultadoModal onFechar={resetMensagensSync} />
       <CodigosLotacaoModal />
+      <AvisoPlanoDanificado
+        danificados={danificados}
+        onDispensar={() => {
+          dispensarDanificados();
+          refreshPlanos();
+        }}
+      />
       <TutorialModal open={tutorialAberto} onFechar={fecharTutorial} />
     </div>
   );

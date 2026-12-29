@@ -1,0 +1,113 @@
+{
+  "setores": {
+    "version": 1,
+    "itens": [
+      {
+        "id": "setor-prazos",
+        "code": "P",
+        "label": "Prazos",
+        "cor": 3
+      },
+      {
+        "id": "setor-secretaria",
+        "code": "S",
+        "label": "Secretaria",
+        "cor": 1
+      },
+      {
+        "id": "setor-gabinete",
+        "code": "G",
+        "label": "Gabinete",
+        "cor": 6
+      },
+      {
+        "id": "flag-espera",
+        "code": "E",
+        "label": "Espera",
+        "cor": 2
+      },
+      {
+        "id": "flag-fixo",
+        "code": "F",
+        "label": "Fixo de fluxo",
+        "cor": 4
+      }
+    ]
+  },
+  "painel": {
+    "version": 1,
+    "grupos": [
+      {
+        "id": "gp1",
+        "nome": "Secretaria Cível"
+      },
+      {
+        "id": "gp2",
+        "nome": "Gabinete"
+      }
+    ],
+    "filas": [
+      {
+        "id": "f1",
+        "nome": "Contestações e réplicas a analisar",
+        "origem": "processosPorLocalizador",
+        "setorId": "setor-secretaria",
+        "grupoId": "gp1",
+        "localizadores": [
+          "Analisar Contestação",
+          "Analisar Réplica"
+        ],
+        "ja_criado": true
+      },
+      {
+        "id": "f2",
+        "nome": "Prazos decorridos",
+        "origem": "relatorioGeral",
+        "setorId": "setor-secretaria",
+        "grupoId": "gp1",
+        "localizadores": [
+          "Decorrido Prazo de Contestação",
+          "Decorrido Prazo de Provas"
+        ],
+        "ja_criado": false
+      },
+      {
+        "id": "f3",
+        "nome": "Mandados negativos",
+        "origem": "relatorioGeral",
+        "setorId": "setor-secretaria",
+        "grupoId": "gp1",
+        "localizadores": [
+          "[CIT] Mandado Negativo"
+        ],
+        "ja_criado": true
+      },
+      {
+        "id": "f4",
+        "nome": "Minutas de decisão e sentença",
+        "origem": "areaMinutas",
+        "setorId": "setor-gabinete",
+        "grupoId": "gp2",
+        "localizadores": [
+          "Conclusos para Decisão",
+          "Conclusos para Sentença"
+        ],
+        "ja_criado": true
+      },
+      {
+        "id": "f5",
+        "nome": "Prazos em curso",
+        "origem": "relatorioGeral",
+        "setorId": "setor-prazos",
+        "grupoId": "gp1",
+        "localizadores": [
+          "[CIT] Ag. Cumprimento do Mandado",
+          "Ag. Contestação",
+          "Ag. Réplica"
+        ],
+        "ja_criado": true
+      }
+    ],
+    "foraDasFilas": []
+  }
+}

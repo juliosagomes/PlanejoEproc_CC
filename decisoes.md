@@ -2297,6 +2297,158 @@ previa a nota de 04/10.
 
 ---
 
+## D-48 · Primeira versão da loja só com o modo local
+
+**Decisão.** A versão 0.16.0, que vai para a Chrome Web Store, traz só o modo
+local. "Entrar com código de lotação" e "Criar nova lotação" aparecem na tela
+de entrada, desligados e com o selo "Em breve". Tudo depende de uma chave,
+`LOTACAO_DISPONIVEL` em `infra/sync/config.ts`.
+
+**Por que.**
+- O backend da lotação (Apps Script, D-8) protege o acesso com códigos que não
+  podem ser revogados e funciona como "Qualquer pessoa". Funciona no piloto, mas
+  levar isso para um público aberto exige outra conversa: política de
+  privacidade com servidor de terceiros, limite de uso e suporte.
+- Cada permissão do manifest passa pela revisão da Google. Sem lotação saem
+  `script.google.com`, `script.googleusercontent.com`, `alarms` e
+  `notifications`. Ficam `storage`, `unlimitedStorage`, `tabs`, `scripting` e
+  os hosts do Eproc, e cada uma tem justificativa em `loja/privacidade-e-permissoes.md`.
+- Anunciar o recurso como "Em breve" em vez de escondê-lo diz ao usuário para
+  onde a ferramenta vai, sem prometer uma data.
+
+**Como a chave age.**
+- `manifest.config.ts`: as permissões e os hosts da lotação saem do manifest.
+- `SYNC_API_URL` fica vazia, então o cliente responde "não configurada" e a URL
+  nem entra no bundle.
+- Tela de entrada: o modo local sobe e vira o botão principal. A lista
+  "Lotações usadas neste navegador" fica escondida.
+- O popup só abre o editor. O service worker não registra alarme nem ouvinte de
+  notificação: sem a permissão, `chrome.alarms` não existe, e o worker morreria
+  antes de atender o popup.
+- O código da lotação continua todo lá e testado. O store não ganhou trava,
+  porque a interface e a URL vazia já bastam.
+
+**`key` fora do zip da loja.** A loja recusa o campo num item novo. A chave
+pública que ela gera vai para `CHAVE_PUBLICA` só nos builds de
+desenvolvimento, para que tenham o mesmo ID da versão publicada.
+
+**Revisão antes do primeiro envio (dezembro/2026): sem `tabs`.** A permissão
+`tabs` saiu do manifest. Ela faz o Chrome avisar, na instalação, que a
+extensão "lê o seu histórico de navegação", o pior aviso possível para uma
+ferramenta que se apresenta como local, e não era necessária:
+- a aba do Eproc é achada por `chrome.tabs.query({ url: PADROES_EPROC })`, e o
+  filtro por endereço vale sem `tabs` para as abas cobertas pelos
+  `host_permissions`, que são justamente essas;
+- a aba do editor, que não entra em `host_permissions`, é achada por
+  `chrome.runtime.getContexts` (Chrome 116+), que devolve `tabId` e
+  `windowId` dos documentos da própria extensão sem pedir permissão. Daí o
+  `minimum_chrome_version: '116'`.
+`tabs.update`, `tabs.create` e `windows.update` nunca dependeram de `tabs`.
+Com isso, os avisos de instalação ficam só no acesso aos endereços do Eproc.
+
+**O que precisaria mudar para evoluir.** Trocar a chave para `true` e publicar
+uma versão nova, que passa por nova revisão por causa das permissões que
+voltam. Antes disso: rever o D-8 (códigos revogáveis, talvez login), estender a
+política de privacidade ao servidor e decidir quem paga e mantém o backend.
+
+---
+
+## D-49 · Deduplicar o que o Eproc devolve pelo nome exato, não pela régua sem decoração
+
+**Decisão.** A sincronização deduplica a listagem dos Localizadores do Órgão (e
+as ações preferenciais) por `chaveExata`: o mesmo texto a menos de espaços e da
+forma Unicode. O casamento com o `<select>`, para anexar o id do Eproc, tenta a
+sigla exata primeiro e só cai para `semDecoracao` quando a régua aponta para um
+id só.
+
+**Por que.** A caça a bugs de dezembro/2026 achou, na lista real de 362
+localizadores de `listas_json/`, quatro pares de localizadores diferentes, com
+ids diferentes, que `semDecoracao` juntava ("🚨 URGENTE 🚨"/"URGENTE",
+"SISBAJUD - NEGATIVO"/"SISBAJUD-NEGATIVO", "🟢CEJUSC"/"[📌] CEJUSC",
+".🍌 Petição"/"PETIÇÃO"). A sincronização descartava um de cada par e o outro
+podia ficar com o id errado. A repetição que existe de fato na coleta é a mesma
+linha vinda de duas páginas, e essa a régua exata pega.
+
+**O que fica como estava.** O D-25 continua: anotações, sugestões e as cópias do
+mesmo localizador no quadro seguem com `semDecoracao`, de propósito, para casar
+"📝 Minutar" com "MINUTAR" no que o usuário digita.
+
+**O que precisaria mudar para evoluir.** Usar o `eprocId` como identidade onde
+ele existir, e só cair para o nome sem ele (sugestão S10-3 da caça a bugs).
+
+---
+
+## D-50 · "Mesmo localizador" depende do que a unidade tem
+
+**Decisão.** Para dizer se dois nomes são o mesmo localizador, o app usa
+`reguaDeNomes` (`infra/eproc/nomeLocalizador.ts`), que conhece os nomes do
+catálogo da unidade. Enquanto só um localizador atende por aquele nome sem
+emoji nem pontuação, a régua folgada (`chaveNome`) vale. Havendo dois, o nome
+precisa ser o de um deles, a menos de espaço e caixa. Usam a régua: desenhar a
+partir da regra, conferir a regra, a presença nos planos e as anotações.
+
+**Por que.** Usando a tela em dezembro/2026, a regra que levava a um
+localizador foi desenhada no quadro de outro, que só diferia no emoji, e a
+anotação de um aparecia no outro. Exigir o nome exato em tudo criaria o erro
+contrário: quem planeja escreve "Minutar" para "📝 Minutar", e o desenho passaria
+a duplicar localizadores.
+
+**O que isso trouxe.**
+
+- A prévia avisa quando o plano já tem um localizador de nome parecido e, na
+  unidade, os dois são diferentes.
+- A anotação de localizador é gravada pelo nome exato. A chave antiga continua
+  sendo lida, e nunca é reescrita: ela pode ser do outro.
+- Isto revê a última parte do D-49 no que toca às anotações. As sugestões e as
+  cópias no quadro seguem com `semDecoracao`.
+
+**O que precisaria mudar para evoluir.** Guardar o `eprocId` no localizador do
+plano quando ele vem do catálogo, e comparar por ele.
+
+---
+
+## D-52 · O teclado fica dentro da janela aberta
+
+**Decisão.** Toda janela usa o hook `components/useJanela.ts`: o foco entra nela
+ao abrir, Tab dá a volta lá dentro, Esc fecha (menos com uma lista aberta) e o
+foco volta para quem abriu.
+
+**Por que.** As janelas são `div`s com `aria-modal`, que sozinho não prende nada.
+Com o Detalhar aberto, o Tab andava pela tela de trás e o texto digitado caía em
+"Observação"; com Setores aberto, o Enter abria o Checklist por trás. Trocar por
+`<dialog>` daria o mesmo de graça, mas mexeria no desenho e na impressão de onze
+janelas de uma vez.
+
+**O que fica fora.** O modal dos códigos da lotação (D-48), que não foi mexido.
+A paleta de busca já tinha o seu próprio controle. O aviso de plano danificado
+não fecha com Esc, porque é o único lugar que entrega a cópia.
+
+**O que precisaria mudar para evoluir.** Passar as janelas para `<dialog>` e
+apagar o hook.
+
+---
+
+## D-53 · Cada aba lembra o plano que tem aberto
+
+**Decisão.** O plano aberto fica na memória da aba. A chave de ativo do storage
+passa a dizer só qual foi o último aberto, para a próxima aba. Quando outra aba
+grava o mesmo plano, o conteúdo entra sem tirar a seleção (`atualizarPlano`);
+quando grava outro, nada muda na tela.
+
+**Por que.** Com uma chave só para o navegador inteiro, criar ou duplicar um
+plano numa aba trocava o plano da outra, e o save seguinte ia para o plano
+errado. Além disso, o Zod reordena as chaves ao ler, e a comparação por texto
+via mudança onde não havia: uma aba regravava o que a outra acabara de gravar, e
+o painel em que se digitava fechava.
+
+**O que não resolve.** Duas abas editando o **mesmo** plano ao mesmo tempo: vale
+o último a gravar, campo nenhum é combinado.
+
+**O que precisaria mudar para evoluir.** Gravar por item do plano em vez do
+plano inteiro, ou avisar que o plano já está aberto em outra aba.
+
+---
+
 
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.

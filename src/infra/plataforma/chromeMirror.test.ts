@@ -227,6 +227,31 @@ describe('mudança externa', () => {
     expect(visto).toEqual([]);
   });
 
+  it('escrita sem eco não engole a próxima mudança real de outra aba', async () => {
+    // O Chrome não dispara onChanged quando o valor gravado é igual ao que já
+    // estava. A marca de "escrita própria" não pode ficar presa por isso.
+    local.dados.set('planejoeproc:plan:a', '{"v":1}');
+    await hidratarEspelho();
+    const visto: string[][] = [];
+    assinarMudancaExterna((chaves) => visto.push(chaves));
+
+    chromeMirror.setItem('planejoeproc:plan:a', '{"v":2}');
+    await proximaMicrotask();
+    // Nenhum eco chega para a nossa escrita; a outra aba grava v3.
+    dispararOnChanged({ 'planejoeproc:plan:a': { newValue: '{"v":3}' } });
+
+    expect(visto).toEqual([['planejoeproc:plan:a']]);
+    expect(chromeMirror.getItem('planejoeproc:plan:a')).toBe('{"v":3}');
+  });
+
+  it('gravar o mesmo valor que já está não chama o chrome.storage', async () => {
+    local.dados.set('planejoeproc:plan:a', '{"v":1}');
+    await hidratarEspelho();
+    chromeMirror.setItem('planejoeproc:plan:a', '{"v":1}');
+    await proximaMicrotask();
+    expect(local.set).not.toHaveBeenCalled();
+  });
+
   it('assinarMudancaExterna devolve um cancelador', async () => {
     await hidratarEspelho();
     const visto: string[][] = [];

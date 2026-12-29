@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AtpRule } from '@/domain';
 import { Icon } from '@/components/Icon';
+import { useReguaDaUnidade } from '@/features/catalogo/reguaLocalizador';
 import { useUnidadeStore } from '@/features/catalogo/storeUnidade';
 import { conferirRegra, regraDoEproc } from '../../conferirRegra';
 import { Field } from './pecas';
@@ -33,6 +34,7 @@ export function VinculoEproc({
   onAplicar,
 }: VinculoEprocProps) {
   const catalogo = useUnidadeStore((s) => s.catalogo);
+  const mesmo = useReguaDaUnidade();
   const sincronizarRegra = useUnidadeStore((s) => s.sincronizarRegraAtp);
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -40,9 +42,9 @@ export function VinculoEproc({
   const regra = numero ? catalogo?.regrasAtp?.find((r) => r.numero === numero) : undefined;
   const pontas = { origem, destino, pendurada };
   const conferencia = useMemo(
-    () => (regra ? conferirRegra(regra, regraAtual, pontas) : null),
+    () => (regra ? conferirRegra(regra, regraAtual, pontas, mesmo) : null),
     // `pontas` é recriado a cada render; o que importa são os três valores.
-    [regra, regraAtual, origem, destino, pendurada],
+    [regra, regraAtual, origem, destino, pendurada, mesmo],
   );
 
   const sincronizar = async () => {
@@ -150,7 +152,7 @@ export function VinculoEproc({
                   <button
                     type="button"
                     className="btn btn-sm btn-accent"
-                    onClick={() => onAplicar(regraDoEproc(regra, regraAtual, pontas))}
+                    onClick={() => onAplicar(regraDoEproc(regra, regraAtual, pontas, mesmo))}
                   >
                     <Icon.CheckCorner />{' '}
                     {semDetalheNoPlano ? 'Preencher com o do Eproc' : 'Atualizar com o do Eproc'}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SeloPermissao } from '@/features/sessao/components/SeloPermissao';
+import { LOTACAO_DISPONIVEL } from '@/infra/sync/config';
 import { INTERVALOS_MIN, type PrefsSync } from '@/infra/sync/sessaoPersistida';
 import type { Estado, ParaWorker, RespostaAcao, RespostaEstado } from '../mensagens';
 
@@ -110,6 +111,8 @@ export function Popup() {
     return <div className="p-4 text-xs text-texto-3">Carregando…</div>;
   }
 
+  if (!LOTACAO_DISPONIVEL) return <PopupLocal />;
+
   const { lotacao, prefs, pendente } = estado;
 
   return (
@@ -203,6 +206,34 @@ export function Popup() {
           escrevendo.
         </p>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Popup da versão só local (decisoes.md#D-48): não há lotação para verificar,
+ * então ele só abre o editor e anuncia o que vem.
+ */
+function PopupLocal() {
+  return (
+    <div className="flex flex-col gap-3 p-3.5 w-[340px] bg-fundo text-texto">
+      <header className="flex items-baseline justify-between gap-2">
+        <h1 className="text-sm font-semibold">PlanejoEproc</h1>
+      </header>
+      <section className="rounded-md border border-borda bg-superficie p-2.5">
+        <p className="text-[12px] text-texto-2">
+          Modo local: seus planos ficam só neste navegador.
+        </p>
+        <p className="mt-1 text-[11px] text-texto-3">
+          Compartilhar com a lotação: em breve.
+        </p>
+      </section>
+      <button
+        className="btn btn-primary w-full justify-center"
+        onClick={() => void enviar({ tipo: 'abrir-editor' })}
+      >
+        Abrir editor
+      </button>
     </div>
   );
 }

@@ -27,18 +27,35 @@
  *
  * Vazia = sem `key` no manifest: funciona, mas o ID passa a depender do caminho.
  * O build avisa enquanto estiver assim.
+ *
+ * **O zip da Chrome Web Store vai sem `key`** (decisoes.md#D-48): a loja recusa
+ * o campo num item novo e gera o ID sozinha. Depois do primeiro envio, a chave
+ * pública aparece no painel do desenvolvedor (Pacote → "Ver chave pública"); é
+ * ela que entra aqui, para os builds de desenvolvimento terem o mesmo ID da
+ * versão publicada. Antes de gerar o zip da loja, esvazie de novo.
  */
 import { PADROES_EPROC } from './src/extension/eprocUrls';
+import { LOTACAO_DISPONIVEL } from './src/infra/sync/config';
 
 export const CHAVE_PUBLICA = '';
 
-export function montarManifest(version: string): Record<string, unknown> {
+/** Hosts do backend de lotação — só entram com `LOTACAO_DISPONIVEL`. */
+const HOSTS_LOTACAO = ['https://script.google.com/*', 'https://script.googleusercontent.com/*'];
+
+/** Permissões da verificação de fundo da lotação (decisoes.md#D-17). */
+const PERMISSOES_LOTACAO = ['alarms', 'notifications'];
+
+export function montarManifest(
+  version: string,
+  lotacao: boolean = LOTACAO_DISPONIVEL,
+): Record<string, unknown> {
   return {
     manifest_version: 3,
     name: 'PlanejoEproc',
     version,
+    // Até 132 caracteres: é o resumo da ficha da loja (loja/ficha.md).
     description:
-      'Planeje fluxos de trabalho do Eproc — localizadores, transições e regras de ATP — antes de configurá-los no sistema real.',
+      'Desenhe localizadores, transições e regras de ATP da sua unidade no Eproc e gere o checklist do que configurar no sistema.',
     ...(CHAVE_PUBLICA ? { key: CHAVE_PUBLICA } : {}),
     action: {
       default_popup: 'popup.html',
@@ -49,17 +66,23 @@ export function montarManifest(version: string): Record<string, unknown> {
     // dos chunks compartilhados que o Vite emite — é por isso que ele não
     // precisa ser um arquivo único.
     background: { service_worker: 'assets/background.js', type: 'module' },
-    // Mínimo necessário. Sem `tabs` seria impossível focar a aba do editor já
-    // aberta (e abrir uma segunda perderia o estado do canvas). `scripting` é
-    // o que permite injetar o coletor na aba do Eproc quando o usuário clica em
-    // "Sincronizar com a unidade" — não há content script declarado, então nada
-    // roda no Eproc sem o clique.
+    // `chrome.runtime.getContexts`, usado para focar o editor já aberto, chegou
+    // no Chrome 116. Abaixo disso a loja nem oferece a instalação, em vez de o
+    // botão "Abrir editor" falhar em silêncio.
+    minimum_chrome_version: '116',
+    // Mínimo necessário. `scripting` é o que permite injetar o coletor na aba
+    // do Eproc quando o usuário clica em "Sincronizar com a unidade" — não há
+    // content script declarado, então nada roda no Eproc sem o clique.
+    //
+    // Sem `tabs` (decisoes.md#D-48, revisão): achar a aba do Eproc pelo
+    // endereço já é permitido pelos `host_permissions`, e a aba do editor é
+    // achada por `chrome.runtime.getContexts`. `tabs` só servia para ler o
+    // endereço de qualquer aba, e é ela que faz o Chrome avisar, na
+    // instalação, que a extensão "lê o seu histórico de navegação".
     permissions: [
       'storage',
       'unlimitedStorage',
-      'alarms',
-      'notifications',
-      'tabs',
+      ...(lotacao ? PERMISSOES_LOTACAO : []),
       'scripting',
     ],
     // O /exec do Apps Script responde 302 para script.googleusercontent.com.
@@ -69,11 +92,7 @@ export function montarManifest(version: string): Record<string, unknown> {
     // Os padrões do Eproc vêm de src/extension/eprocUrls.ts, que é a mesma lista
     // usada no chrome.tabs.query. Divergir as duas produziria o pior sintoma
     // possível: o app acha a aba e a injeção falha por falta de permissão.
-    host_permissions: [
-      'https://script.google.com/*',
-      'https://script.googleusercontent.com/*',
-      ...PADROES_EPROC,
-    ],
+    host_permissions: [...(lotacao ? HOSTS_LOTACAO : []), ...PADROES_EPROC],
     icons: {
       16: 'icons/icon16.png',
       32: 'icons/icon32.png',
