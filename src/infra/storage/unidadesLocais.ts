@@ -35,6 +35,7 @@ const SUFIXOS_DA_UNIDADE = [
   'conjuntosDocumento',
   'cameras',
   'envios',
+  'aplicacoes',
   'mapas:index',
   'catalogo:orgao',
   'catalogo:anotacoes',

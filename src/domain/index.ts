@@ -19,5 +19,6 @@ export * from './sessao';
 export * from './unidadesLocais';
 export * from './comparacao';
 export * from './aplicarMudancas';
+export * from './retiradas';
 export * from './painel';
 export * from './mapas';

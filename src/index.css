@@ -2039,3 +2039,4 @@ body {
 .painel-mudanca .tabela-mudanca tbody th { padding: 0 0 4px; border: 0; font-weight: 600; color: var(--texto); }
 .painel-mudanca .tabela-mudanca td { padding: 2px 0 4px; border: 0; }
 .painel-mudanca .tabela-mudanca td::before { content: attr(data-coluna); display: block; font-size: 11.5px; color: var(--texto-3); }
+.selo-alterar { padding: 0 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 16px; background: var(--aviso-suave); color: var(--aviso-texto); }

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { aplicarMudancas, compararPlanos, envioDeOrigem, type Mudanca } from '@/domain';
+import { aplicarMudancas, compararPlanos, envioDeOrigem, type Mudanca, type Plano } from '@/domain';
 import { Alternador } from '@/components/Alternador';
 import { useJanela } from '@/components/useJanela';
 import { listEnvios } from '@/infra/storage';
 import { cn } from '@/utils/cn';
 import { DECISAO_LABEL, decidir, type Decisao, type Decisoes, type Resultado } from '../decisoes';
 import type { Par } from '../parear';
+import { comPendencias } from '../pendencias';
 import { planoMarcado, tracosDoQuadro } from '../quadro';
 import { SENTIDO, TIPO_LABEL, nomeDaMudanca } from '../textos';
 import { DetalheMudanca } from './DetalheMudanca';
@@ -15,6 +16,8 @@ interface CompararModalProps {
   nomeArquivo: string;
   /** Pelo menos um; o primeiro é o do plano aberto, se estiver no arquivo. */
   pares: Par[];
+  /** Grava no plano. Devolve o que ficou gravado, ou `null` se não gravou. Ausente em visualização. */
+  onAplicar?: ((planoId: string, antes: Plano, depois: Plano) => Plano | null) | undefined;
   onFechar: () => void;
 }
 
@@ -44,7 +47,7 @@ function resumoDoResultado(r: Resultado, mudancas: readonly Mudanca[]): string {
 }
 
 /** O que mudou num arquivo que voltou (decisoes.md#D-57, D-58). Não altera o plano. */
-export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalProps) {
+export function CompararModal({ nomeArquivo, pares, onAplicar, onFechar }: CompararModalProps) {
   const [indice, setIndice] = useState(0);
   const par = pares[indice] ?? pares[0];
   const envios = useMemo(() => (par ? listEnvios(par.planoId) : []), [par]);
@@ -370,6 +373,18 @@ export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalPro
           <button type="button" className="btn" onClick={fechar}>
             Fechar
           </button>
+          {onAplicar && atual && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={contar('aceita') === 0}
+              onClick={() => {
+                if (onAplicar(par.planoId, par.hoje, comPendencias(par.hoje, comoFica))) onFechar();
+              }}
+            >
+              Aplicar no plano{contar('aceita') > 0 && ` (${contar('aceita')})`}
+            </button>
+          )}
         </div>
       </div>
     </>

@@ -46,6 +46,8 @@ export interface HeaderProps {
   onNovo: () => void;
   onAbrirArquivo: () => void;
   onComparar: () => void;
+  /** Só quando o plano aberto recebeu uma proposta (decisoes.md#D-59). */
+  onDesfazerAplicacao?: (() => void) | undefined;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
   onCatalogoOrgao: () => void;
@@ -110,6 +112,7 @@ interface MenuPlanoProps {
   onNovo: () => void;
   onAbrirArquivo: () => void;
   onComparar: () => void;
+  onDesfazerAplicacao?: (() => void) | undefined;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
   onPull: () => void;
@@ -156,6 +159,14 @@ function MenuPlano(p: MenuPlanoProps) {
         descricao="Mostra o que mudou numa cópia que voltou"
         onSelect={p.onComparar}
       />
+      {p.onDesfazerAplicacao && (
+        <ItemMenu
+          icone={<Icon.Undo />}
+          rotulo="Desfazer o que veio da proposta"
+          descricao="Volta o plano ao que era antes de aplicar"
+          onSelect={p.onDesfazerAplicacao}
+        />
+      )}
       <SeparadorMenu />
       <ItemMenu
         icone={<Icon.Download />}
@@ -368,6 +379,7 @@ export function Header(props: HeaderProps) {
           onNovo={props.onNovo}
           onAbrirArquivo={props.onAbrirArquivo}
           onComparar={props.onComparar}
+          onDesfazerAplicacao={props.onDesfazerAplicacao}
           onSalvarCopiaAtivo={props.onSalvarCopiaAtivo}
           onSalvarTodos={props.onSalvarTodos}
           onPull={props.onPull}

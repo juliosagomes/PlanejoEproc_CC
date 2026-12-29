@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from 'reactflow';
 
-import { somenteVisualizacao } from '@/domain';
+import { somenteVisualizacao, type Plano } from '@/domain';
 import { Header, type HeaderStats, type TelaEditor } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { Sidebar } from '@/components/Sidebar';
@@ -70,7 +70,12 @@ import {
   importarPlano,
   importarPlanos,
   nomeDaUnidade,
+  antesDeAplicar,
+  esquecerAplicacao,
+  guardarAntesDeAplicar,
+  mesmoConteudo,
   registrarEnvio,
+  sobrescreverPlano,
   listPlanos,
   listarDanificados,
   loadPlano,
@@ -158,6 +163,7 @@ function Editor() {
   const selectedId = useCanvasStore((s) => s.selectedId);
   const nodes = useCanvasStore((s) => s.nodes);
   const edges = useCanvasStore((s) => s.edges);
+  const retiradas = useCanvasStore((s) => s.retiradas);
   const flags = useCanvasStore((s) => s.flags);
   const filtroFlags = useCanvasStore((s) => s.filtroFlags);
 
@@ -289,9 +295,9 @@ function Editor() {
   // A mesma conta do checklist: o número do cabeçalho e o do modal não podem
   // discordar, e o checklist é quem sabe o que conta como item.
   const stats: HeaderStats = useMemo(() => {
-    const { total, done } = contarChecklist(deriveChecklist(nodes, edges));
+    const { total, done } = contarChecklist(deriveChecklist(nodes, edges, [], [], retiradas));
     return { total, criados: done };
-  }, [nodes, edges]);
+  }, [nodes, edges, retiradas]);
 
   // Garante que qualquer save pendente seja gravado antes do tab fechar.
   useEffect(() => {
@@ -552,6 +558,57 @@ function Editor() {
     input.click();
   };
 
+  /** Troca o conteúdo de um plano e o mostra na tela. */
+  const trocarConteudo = (planoId: string, plano: Plano): Plano => {
+    sobrescreverPlano(planoId, plano);
+    if (planoId !== getAtivoId()) setAtivo(planoId);
+    // Setor novo que veio na proposta entra na lista da unidade.
+    hidratarSetores(somenteLeitura);
+    const gravado = loadPlano(planoId);
+    loadPlanoAcao(gravado);
+    flushPersist();
+    refreshPlanos();
+    return gravado;
+  };
+
+  /**
+   * Leva para o plano o que foi aceito na comparação (decisoes.md#D-59). `antes` é
+   * o plano que a pessoa viu: se outra aba o mudou nesse meio-tempo, aplicar
+   * apagaria essa mudança.
+   */
+  const onAplicarProposta = (planoId: string, antes: Plano, depois: Plano): Plano | null => {
+    if (somenteLeitura) return null;
+    flushPersist();
+    if (!mesmoConteudo(loadPlano(planoId), antes)) {
+      window.alert('O plano mudou em outra aba enquanto você comparava. Nada foi aplicado. Feche a comparação e abra o arquivo de novo.');
+      return null;
+    }
+    if (!guardarAntesDeAplicar(planoId, antes)) {
+      window.alert('Não foi possível guardar uma cópia do plano de antes, então nada foi aplicado. Pode ser falta de espaço no navegador.');
+      return null;
+    }
+    return trocarConteudo(planoId, depois);
+  };
+
+  const versaoAnterior = useMemo(
+    () => (ativoId === null || somenteLeitura ? undefined : antesDeAplicar(ativoId)),
+    // `planos` muda a cada gravação da lista, inclusive ao aplicar e ao desfazer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ativoId, somenteLeitura, planos],
+  );
+  const onDesfazerAplicacao = () => {
+    if (!versaoAnterior) return;
+    const quando = new Date(versaoAnterior.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const ok = window.confirm(
+      `Voltar o plano ao que era em ${quando}, antes de receber a proposta?\n\n` +
+        'O que você mudou no plano depois disso também se perde.',
+    );
+    if (!ok) return;
+    cancelPersist();
+    esquecerAplicacao(versaoAnterior.planoId);
+    trocarConteudo(versaoAnterior.planoId, versaoAnterior.plano);
+  };
+
   const onSalvarCopiaAtivo = () => {
     const plano = {
       ...useCanvasStore.getState().getPlano(),
@@ -757,6 +814,7 @@ function Editor() {
         onNovo={onNovo}
         onAbrirArquivo={onAbrirArquivo}
         onComparar={onComparar}
+        onDesfazerAplicacao={versaoAnterior && onDesfazerAplicacao}
         onSalvarCopiaAtivo={onSalvarCopiaAtivo}
         onSalvarTodos={onSalvarTodos}
         onSetores={() => setShowSetores(true)}
@@ -835,7 +893,7 @@ function Editor() {
       <DialogoSincronizarUnidade open={showSincronizar} onClose={() => setShowSincronizar(false)} />
       <SincronizacaoUnidadeModal onFechar={resetMensagensUnidade} />
       <DivergenciaUnidadeModal unidadeAberta={unidadeAberta} />
-      {comparar && <CompararModal {...comparar} onFechar={() => setComparar(null)} />}
+      {comparar && <CompararModal {...comparar} onAplicar={somenteLeitura ? undefined : onAplicarProposta} onFechar={() => setComparar(null)} />}
       {arquivo && (
         <AbrirArquivoModal
           arquivo={arquivo}

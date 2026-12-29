@@ -49,6 +49,7 @@ import {
   type PrefRule,
   type RegistroUnidades,
   type RegraSemMover,
+  type Retirada,
   type SetoresUnidade,
   type Subitem,
   type UnidadeEproc,
@@ -273,6 +274,7 @@ const SubitemSchema = z.object({
   nome: z.string(),
   descricao: z.string().optional(),
   ja_criado: z.boolean(),
+  alterar: z.string().optional(),
   eprocAtp: z.number().int().positive().optional(),
   atp: AtpRuleSchema.optional(),
   pref: PrefRuleSchema.optional(),
@@ -313,6 +315,7 @@ const LocalizadorDataSchema = z.object({
   descricao: z.string().optional(),
   observacao: z.string().optional(),
   ja_criado: z.boolean(),
+  alterar: z.string().optional(),
   sistema: z.boolean().optional(),
   flags: z.array(z.string()),
   acoesPreferenciais: z
@@ -370,6 +373,16 @@ const EntradaEventoSchema = z.object({
   rotulo: z.string(),
 }) satisfies z.ZodType<EntradaEvento>;
 
+/** O que falta desativar no Eproc (decisoes.md#D-59). */
+const RetiradaSchema = z.object({
+  id: z.string(),
+  tipo: z.enum(['localizador', 'atp', 'preferencia', 'acao', 'recurso']),
+  nome: z.string(),
+  contexto: z.string().optional(),
+  eprocAtp: z.number().int().positive().optional(),
+  feito: z.boolean(),
+}) satisfies z.ZodType<Retirada>;
+
 const PlanoV4Schema = z.object({
   version: z.literal(SCHEMA_VERSION),
   planoNome: z.string(),
@@ -380,6 +393,7 @@ const PlanoV4Schema = z.object({
   grupos: z.array(GrupoSchema).optional(),
   notas: z.array(NotaQuadroSchema).optional(),
   entradas: z.array(EntradaEventoSchema).optional(),
+  retiradas: z.array(RetiradaSchema).optional(),
   exportedAt: z.string().optional(),
 }) satisfies z.ZodType<Plano>;
 

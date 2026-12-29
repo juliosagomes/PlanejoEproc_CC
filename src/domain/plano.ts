@@ -4,6 +4,7 @@ import type { EdgeData } from './edges';
 import type { GrupoLocalizadores } from './grupos';
 import type { EntradaEvento, NotaQuadro } from './quadro';
 import type { RegraSemMover } from './regrasSemMover';
+import type { Retirada } from './retiradas';
 
 /**
  * Versão do schema do plano. Toda persistência (localStorage, JSON exportado)
@@ -50,6 +51,8 @@ export interface LocalizadorData {
   observacao?: string;
   /** Marcado quando o localizador já existe no Eproc. */
   ja_criado: boolean;
+  /** Existe no Eproc com outro nome ou descrição: o que alterar lá (ver `Subitem.alterar`). */
+  alterar?: string;
   /**
    * `true` quando o nome veio do catálogo e é um localizador **padrão do
    * Eproc**. Diferente de `ja_criado`, não é escolha do usuário: é fato sobre o
@@ -155,5 +158,7 @@ export interface Plano {
    * setas que saem delas são arestas comuns, com `source` no id da entrada.
    */
   entradas?: EntradaEvento[];
+  /** O que saiu do plano e falta desativar no Eproc (decisoes.md#D-59). Ausente quando não há. */
+  retiradas?: Retirada[];
   exportedAt?: string;
 }

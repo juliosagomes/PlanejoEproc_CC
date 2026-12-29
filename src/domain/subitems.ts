@@ -30,6 +30,11 @@ export interface Subitem {
   /** Marcado quando o recurso já existe no Eproc. */
   ja_criado: boolean;
   /**
+   * Existe no Eproc, mas mudou no plano: o que alterar lá, uma linha por campo
+   * (decisoes.md#D-59). Com `ja_criado` de volta, a alteração foi feita.
+   */
+  alterar?: string;
+  /**
    * Nº da regra no Eproc, informado pelo usuário ou trazido ao desenhar a
    * partir da regra. É o vínculo que permite sincronizar só ela e conferir o
    * detalhe (decisoes.md#D-46). Só faz sentido na categoria "Regra de ATP".

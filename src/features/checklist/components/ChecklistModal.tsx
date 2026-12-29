@@ -35,6 +35,8 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
   const updateAcaoPreferencial = useCanvasStore((s) => s.updateAcaoPreferencial);
   const updateRegraSemMover = useCanvasStore((s) => s.updateRegraSemMover);
   const entradas = useCanvasStore((s) => s.entradas);
+  const retiradas = useCanvasStore((s) => s.retiradas);
+  const alternarRetirada = useCanvasStore((s) => s.alternarRetirada);
   // O checklist é útil como leitura numa sessão de visualização; só as marcações
   // de "já criado" ficam travadas — elas são edição do plano.
   const somenteLeitura = useCanvasStore((s) => s.somenteLeitura);
@@ -43,8 +45,8 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
 
   // `deriveChecklist` aceita o shape estrutural — passamos `nodes/edges` direto.
   const groups = useMemo(
-    () => deriveChecklist(nodes, edges, grupos, entradas),
-    [nodes, edges, grupos, entradas],
+    () => deriveChecklist(nodes, edges, grupos, entradas, retiradas),
+    [nodes, edges, grupos, entradas, retiradas],
   );
   const { total, done } = contarChecklist(groups);
 
@@ -94,7 +96,7 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
             <div className="section-h">Checklist · {dataBR()}</div>
             <div className="text-[14.5px] font-semibold mt-0.5">{planoNome}</div>
             <div className="text-xs text-texto-3 mt-0.5">
-              {done} de {total} criados · {total - done} pendentes
+              {done} de {total} {retiradas.length > 0 ? 'feitos' : 'criados'} · {total - done} pendentes
             </div>
           </div>
           <button
@@ -176,6 +178,7 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
                       // Regra e recurso comum são ambos subitens da aresta
                       // desde o D-24, então um toggle só dá conta dos dois.
                       if (it.kind === 'node') toggleNodeCreated(it.nodeId);
+                      else if (it.kind === 'retirada') alternarRetirada(it.retiradaId);
                       else if (it.kind === 'acao')
                         updateAcaoPreferencial(it.nodeId, it.acaoId, { ja_criado: !it.ja_criado });
                       else if (it.kind === 'semMover')
@@ -215,6 +218,7 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
                               >
                                 {it.nome}
                               </div>
+                              {it.alterar && <SeloAlterar />}
                               {isRule && childCount > 0 && (
                                 <span
                                   className="mono"
@@ -231,6 +235,7 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
                                 </span>
                               )}
                             </div>
+                            {it.alterar && <LinhasAlterar texto={it.alterar} />}
                             {(it.descricao || (it.kind !== 'node' && it.contexto)) && (
                               <div
                                 className="text-texto-3 mt-0.5 whitespace-pre-line"
@@ -344,7 +349,9 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
                                     >
                                       {ch.nome}
                                     </div>
+                                    {ch.alterar && <SeloAlterar />}
                                   </div>
+                                  {ch.alterar && <LinhasAlterar texto={ch.alterar} />}
                                   {ch.descricao && (
                                     <div
                                       className="text-texto-3 mt-px whitespace-pre-line"
@@ -386,5 +393,23 @@ export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistMod
         </div>
       </div>
     </>
+  );
+}
+
+function SeloAlterar() {
+  return (
+    <span className="selo-alterar" title="Já existe no Eproc; mudou no plano">
+      Alterar
+    </span>
+  );
+}
+
+function LinhasAlterar({ texto }: { texto: string }) {
+  return (
+    <ul className="m-0 mt-0.5 pl-4 text-[11.5px] leading-snug text-texto">
+      {texto.split('\n').map((l, i) => (
+        <li key={i}>{l}</li>
+      ))}
+    </ul>
   );
 }

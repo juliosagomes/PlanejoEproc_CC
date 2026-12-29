@@ -23,7 +23,7 @@ function posicaoLivre(nodes: readonly Localizador[], p: Position): Position {
 
 /** "Já criado" e o número são fatos do lugar de onde a proposta veio. */
 function recursoNovo<T extends Subitem>(s: T): T {
-  const { eprocAtp: _, ...resto } = s;
+  const { eprocAtp: _, alterar: _a, ...resto } = s;
   return { ...(resto as T), ja_criado: false };
 }
 
@@ -91,7 +91,7 @@ class Montagem {
     const novo = this.proposta.nodes.find((n) => n.id === id);
     if (!novo || this.no(id)) return;
     // As regras penduradas são mudanças à parte, aceitas uma a uma.
-    const { regrasSemMover: _, acoesPreferenciais: acoes, ...data } = novo.data;
+    const { regrasSemMover: _, alterar: _a, acoesPreferenciais: acoes, ...data } = novo.data;
     const no: Localizador = {
       id,
       position: posicaoLivre(this.plano.nodes, novo.position),
@@ -163,6 +163,14 @@ function aplicarLocalizador(m: Montagem, mud: Mudanca, proposta: Plano) {
         if (c === 'setores') return r;
         // Outro nome é outro localizador no Eproc: deixa de ser o padrão de lá.
         if (c === 'nome') return copiarCampo(copiarCampo(r, novo.data, 'nome'), novo.data, 'sistema');
+        if (c === 'acoesPreferenciais') {
+          // A que já estava aqui mantém o "já criado" daqui.
+          const acoes = (novo.data.acoesPreferenciais ?? []).map(
+            (a) => hoje.data.acoesPreferenciais?.find((x) => x.nome.trim() === a.nome.trim()) ?? { ...a, ja_criado: false },
+          );
+          const { acoesPreferenciais: _, ...resto } = r;
+          return acoes.length ? { ...resto, acoesPreferenciais: acoes } : resto;
+        }
         return copiarCampo(r, novo.data, c);
       },
       { ...d, flags },

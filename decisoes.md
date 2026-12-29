@@ -2753,6 +2753,40 @@ plano**, e fechar a janela perde as decisões, depois de perguntar.
 
 ---
 
+## D-59 · Aplicar a proposta e dizer o que fazer no Eproc
+
+**Decisão.** "Aplicar no plano" grava o "Como fica" da comparação. O checklist
+passa a ter três tarefas: criar, **alterar** (selo no item, com uma linha por campo)
+e **desativar** (grupo "Desativar no Eproc"). "Desfazer o que veio da proposta", no
+menu Plano, volta o plano ao que era antes.
+
+**Por que.**
+
+- **A tarefa sai da diferença entre antes e depois**, e não das decisões
+  (`features/comparacao/pendencias.ts`). Vale para qualquer caminho até o mesmo
+  resultado, inclusive a regra que muda porque a seta foi religada.
+- **`alterar` é texto gravado na peça.** O plano não guarda a versão anterior, e
+  sem o texto o checklist diria só "mudou". A peça volta a "por fazer"; marcada,
+  volta a "já criada". Uma segunda alteração antes da primeira ser feita se soma.
+- **`Plano.retiradas` guarda o que saiu.** A peça não está mais no desenho para
+  lembrar. Só entra o que existia no Eproc. Se a peça volta, sai da lista.
+- **Setor, observação e ação preferencial mudados não pedem alteração**: o Eproc
+  não tem os dois primeiros, e a ação é vinculada ou desvinculada à parte.
+- **Cópia antes, ou nada.** Se a versão anterior não couber no armazenamento, não
+  se aplica. Também não se aplica se outra aba mudou o plano durante a comparação.
+- **Campos opcionais, sem versão nova do esquema**, como no D-23 e no D-46.
+- "Criar na unidade" (D-49) bloqueia o localizador por alterar: criá-lo deixaria
+  dois na unidade, o de nome antigo e o novo.
+
+**O que precisaria mudar para evoluir.**
+
+- Só a última aplicação de cada plano se desfaz, e desfazer perde o que veio depois.
+- Editar à mão uma regra já criada ainda não a marca como "alterar".
+- O app não sabe se outro plano usa o localizador a desativar; o item pede para
+  conferir.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.

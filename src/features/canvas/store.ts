@@ -32,6 +32,7 @@ import {
   type PrefRule,
   type RefOutroPlano,
   type RegraSemMover,
+  type Retirada,
 } from '@/domain';
 import { flushPlataforma } from '@/infra/plataforma';
 import { criarSavePlanoDebounced, mesmoConteudo, planoVazio } from '@/infra/storage';
@@ -122,6 +123,8 @@ interface CanvasState {
    */
   notas: NotaFlow[];
   entradas: EntradaFlow[];
+  /** O que falta desativar no Eproc (decisoes.md#D-59). Não aparece no quadro; só no checklist. */
+  retiradas: Retirada[];
   /**
    * Nó que a câmera deve procurar assim que o quadro estiver na tela — o "Ver no
    * fluxo" de uma menção (decisoes.md#D-39), que chega de outra tela, antes de
@@ -247,6 +250,8 @@ interface CanvasActions {
 
   // Toggles de "já criado"
   toggleNodeCreated: (id: string) => void;
+  /** Marca ou desmarca como desativado no Eproc (decisoes.md#D-59). */
+  alternarRetirada: (id: string) => void;
   toggleSubitemCreated: (edgeId: string, index: number) => void;
 
   // Plano (domain) <-> store
@@ -299,6 +304,7 @@ function planoParaFlow(plano: Plano): {
   grupos: GrupoFlow[];
   notas: NotaFlow[];
   entradas: EntradaFlow[];
+  retiradas: Retirada[];
 } {
   return {
     nodes: plano.nodes.map((n) => ({
@@ -321,6 +327,7 @@ function planoParaFlow(plano: Plano): {
     grupos: plano.grupos ?? [],
     notas: plano.notas ?? [],
     entradas: plano.entradas ?? [],
+    retiradas: plano.retiradas ?? [],
   };
 }
 
@@ -349,6 +356,7 @@ function flowParaPlano(state: CanvasState): Plano {
       : {}),
     ...(state.notas.length > 0 ? { notas: paraPlano(state.notas) } : {}),
     ...(state.entradas.length > 0 ? { entradas: paraPlano(state.entradas) } : {}),
+    ...(state.retiradas.length > 0 ? { retiradas: state.retiradas } : {}),
   };
 }
 
@@ -448,6 +456,7 @@ export const useCanvasStore = create<CanvasStore>()(
     grupos: [],
     notas: [],
     entradas: [],
+    retiradas: [],
     focoPendente: null,
 
     // Em visualização, filtramos em vez de ignorar: `dimensions` e `select` são
@@ -1056,6 +1065,11 @@ export const useCanvasStore = create<CanvasStore>()(
       }));
     },
 
+    alternarRetirada: (id) => {
+      if (get().somenteLeitura) return;
+      set((s) => ({ retiradas: s.retiradas.map((r) => (r.id === id ? { ...r, feito: !r.feito } : r)) }));
+    },
+
     toggleSubitemCreated: (edgeId, index) => {
       if (get().somenteLeitura) return;
       set((s) => ({
@@ -1084,6 +1098,7 @@ export const useCanvasStore = create<CanvasStore>()(
         grupos: flow.grupos,
         notas: flow.notas,
         entradas: flow.entradas,
+        retiradas: flow.retiradas,
         filtroFlags: [],
         selectedId: null,
       });
@@ -1106,6 +1121,7 @@ export const useCanvasStore = create<CanvasStore>()(
         grupos,
         notas,
         entradas,
+        retiradas: reaproveitar(s.retiradas, flow.retiradas),
         selectedId: unicoSelecionado(nodes, edges, grupos, [...notas, ...entradas]),
       });
     },
@@ -1154,7 +1170,7 @@ function mesmaListaPersistida(a: readonly object[], b: readonly object[]): boole
 }
 
 useCanvasStore.subscribe(
-  (s) => [s.nodes, s.edges, s.planoNome, s.flowMode, s.flags, s.grupos, s.notas, s.entradas] as const,
+  (s) => [s.nodes, s.edges, s.planoNome, s.flowMode, s.flags, s.grupos, s.notas, s.entradas, s.retiradas] as const,
   () => {
     // Em visualização, o que sobra de mutação são as medições do ReactFlow e o
     // modo de desenho — nada que valha gravar, e gravar carimbaria
@@ -1172,7 +1188,8 @@ useCanvasStore.subscribe(
       a[4] === b[4] &&
       mesmaListaPersistida(a[5], b[5]) &&
       mesmaListaPersistida(a[6], b[6]) &&
-      mesmaListaPersistida(a[7], b[7]),
+      mesmaListaPersistida(a[7], b[7]) &&
+      mesmaListaPersistida(a[8], b[8]),
   },
 );
 

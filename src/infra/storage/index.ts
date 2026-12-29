@@ -123,4 +123,4 @@ export {
   SetoresUnidadeSchema,
   type PlanoBundle,
 } from './schema';
-export { listEnvios, registrarEnvio } from './envios';
+export { antesDeAplicar, esquecerAplicacao, guardarAntesDeAplicar, listEnvios, registrarEnvio } from './envios';

@@ -93,7 +93,7 @@ function canonico(v: unknown): unknown {
 
 const igual = (a: unknown, b: unknown) => JSON.stringify(canonico(a)) === JSON.stringify(canonico(b));
 
-function camposDiferentes(a: Peca, b: Peca): string[] {
+export function camposDiferentes(a: Peca, b: Peca): string[] {
   const nomes = new Set([...Object.keys(a.valores), ...Object.keys(b.valores)]);
   return [...nomes].filter((c) => !igual(a.valores[c], b.valores[c]));
 }
