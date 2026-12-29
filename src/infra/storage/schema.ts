@@ -635,6 +635,12 @@ export const PlanoBundleSchema = z.object({
 
 export type PlanoBundle = z.infer<typeof PlanoBundleSchema>;
 
+/** Últimas cópias salvas de cada plano (decisoes.md#D-57). */
+export const EnviosSchema = z.object({
+  version: z.literal(1),
+  itens: z.array(z.object({ id: z.string(), planoId: z.string(), em: z.string(), plano: PlanoSchema })),
+});
+
 /** Unidades do modo local (decisoes.md#D-56). */
 export const RegistroUnidadesSchema = z.object({
   version: z.literal(UNIDADES_LOCAIS_VERSION),

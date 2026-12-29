@@ -37,6 +37,8 @@ import { TelaMapas } from '@/features/mapas/components/TelaMapas';
 import { AbrirArquivoModal, type ArquivoRecebido } from '@/features/sessao/components/AbrirArquivoModal';
 import { DivergenciaUnidadeModal } from '@/features/sessao/components/DivergenciaUnidadeModal';
 import { baixarPacote } from '@/features/sessao/planosLocais';
+import { CompararModal } from '@/features/comparacao/components/CompararModal';
+import { lerPlanosDoArquivo, parearPlanos, type Par } from '@/features/comparacao/parear';
 import { flushMapas } from '@/features/mapas/store';
 import type { AlvoNoFluxo } from '@/features/mapas/verNoFluxo';
 import { PainelUnidade } from '@/features/painel/components/PainelUnidade';
@@ -68,6 +70,7 @@ import {
   importarPlano,
   importarPlanos,
   nomeDaUnidade,
+  registrarEnvio,
   listPlanos,
   listarDanificados,
   loadPlano,
@@ -133,6 +136,7 @@ function Editor() {
   const unidades = useSessaoStore((s) => s.unidades);
   const unidadeAberta = sessao?.tipo === 'local' ? (sessao.unidadeId ?? null) : null;
   const [arquivo, setArquivo] = useState<ArquivoRecebido | null>(null);
+  const [comparar, setComparar] = useState<{ nomeArquivo: string; pares: Par[] } | null>(null);
 
   // Com duas unidades em duas abas, o título é o que as distingue no navegador.
   const variasUnidades = sessao?.tipo === 'local' && unidades.itens.length > 0;
@@ -519,11 +523,44 @@ function Editor() {
     input.click();
   };
 
+  /** Lê a cópia que voltou e mostra o que mudou nela (decisoes.md#D-57). Não grava nada. */
+  const onComparar = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      const planosDoArquivo = lerPlanosDoArquivo(await f.text());
+      if (!planosDoArquivo) {
+        window.alert('Este arquivo não é um plano do PlanejoEproc.');
+        return;
+      }
+      flushPersist();
+      const daqui = listPlanos().map((e) => ({ id: e.id, plano: loadPlano(e.id) }));
+      const pares = parearPlanos(planosDoArquivo, daqui, getAtivoId());
+      if (pares.length === 0) {
+        window.alert(
+          'Este arquivo não tem nada em comum com os planos daqui, então não há o que comparar.\n\n' +
+            'A comparação serve para uma cópia salva de um plano seu que voltou com mudanças. ' +
+            'Se for um plano novo, use "Abrir arquivo".',
+        );
+        return;
+      }
+      setComparar({ nomeArquivo: f.name, pares });
+    };
+    input.click();
+  };
+
   const onSalvarCopiaAtivo = () => {
     const plano = {
       ...useCanvasStore.getState().getPlano(),
       exportedAt: new Date().toISOString(),
     };
+    // Se esta cópia voltar com propostas, é contra ela que se compara.
+    flushPersist();
+    const id = getAtivoId();
+    if (id !== null) registrarEnvio(id, loadPlano(id));
     const nome = safeFileName(plano.planoNome || 'plano', 'plano');
     downloadJson(`${nome}-${hojeIso()}.json`, plano);
   };
@@ -537,6 +574,7 @@ function Editor() {
       window.alert('Nenhum plano salvo no navegador.');
       return;
     }
+    for (const e of entries) registrarEnvio(e.id, loadPlano(e.id));
     baixarPacote();
   };
 
@@ -657,6 +695,7 @@ function Editor() {
           },
         ]
       : []),
+    { id: 'comparar', rotulo: 'Comparar com um arquivo', icone: <Icon.Copy />, executar: onComparar },
     { id: 'salvar-copia', rotulo: 'Salvar cópia deste plano', icone: <Icon.Download />, executar: onSalvarCopiaAtivo },
     ...(somenteLeitura ? [] : [{ id: 'novo-plano', rotulo: 'Novo plano', icone: <Icon.File />, executar: onNovo }]),
     { id: 'setores', rotulo: 'Setores', icone: <Icon.Etiqueta />, executar: () => setShowSetores(true) },
@@ -717,6 +756,7 @@ function Editor() {
         }
         onNovo={onNovo}
         onAbrirArquivo={onAbrirArquivo}
+        onComparar={onComparar}
         onSalvarCopiaAtivo={onSalvarCopiaAtivo}
         onSalvarTodos={onSalvarTodos}
         onSetores={() => setShowSetores(true)}
@@ -795,6 +835,7 @@ function Editor() {
       <DialogoSincronizarUnidade open={showSincronizar} onClose={() => setShowSincronizar(false)} />
       <SincronizacaoUnidadeModal onFechar={resetMensagensUnidade} />
       <DivergenciaUnidadeModal unidadeAberta={unidadeAberta} />
+      {comparar && <CompararModal {...comparar} onFechar={() => setComparar(null)} />}
       {arquivo && (
         <AbrirArquivoModal
           arquivo={arquivo}

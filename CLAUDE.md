@@ -177,6 +177,9 @@ vale para os outros coletores, mais:
   guarda: planos, setores, painel, mapas e catálogos, trocado no cabeçalho. A
   **principal** é o silo de sempre, sem id (decisoes.md#D-56). Chave nova por silo
   entra em `SUFIXOS_DA_UNIDADE` (`infra/storage/unidadesLocais.ts`).
+- **Proposta** — cópia de um plano que voltou alterada por outra pessoa. Compara-se com
+  a **cópia enviada** e com o plano de hoje (decisoes.md#D-57). Campo novo em
+  localizador ou recurso precisa entrar em `pecasDoPlano` (`domain/comparacao.ts`).
 - **Ações Preferenciais Vinculadas** — rótulo do bloco, no painel do
   localizador, que junta três origens com selo próprio: as que **já atuam** nele
   segundo o Eproc (informação, `decisoes.md#D-16`), as **planejadas** pelo usuário

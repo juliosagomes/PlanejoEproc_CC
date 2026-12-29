@@ -45,6 +45,7 @@ export interface HeaderProps {
   // Ações de fluxo
   onNovo: () => void;
   onAbrirArquivo: () => void;
+  onComparar: () => void;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
   onCatalogoOrgao: () => void;
@@ -148,6 +149,7 @@ interface MenuPlanoProps {
   publicando: boolean;
   onNovo: () => void;
   onAbrirArquivo: () => void;
+  onComparar: () => void;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
   onPull: () => void;
@@ -188,6 +190,13 @@ function MenuPlano(p: MenuPlanoProps) {
           <SeparadorMenu />
         </>
       )}
+      <ItemMenu
+        icone={<Icon.Copy />}
+        rotulo="Comparar com um arquivo…"
+        descricao="Mostra o que mudou numa cópia que voltou"
+        onSelect={p.onComparar}
+      />
+      <SeparadorMenu />
       <ItemMenu
         icone={<Icon.Download />}
         rotulo="Salvar cópia deste plano"
@@ -398,6 +407,7 @@ export function Header(props: HeaderProps) {
           publicando={props.publicando}
           onNovo={props.onNovo}
           onAbrirArquivo={props.onAbrirArquivo}
+          onComparar={props.onComparar}
           onSalvarCopiaAtivo={props.onSalvarCopiaAtivo}
           onSalvarTodos={props.onSalvarTodos}
           onPull={props.onPull}

@@ -19,7 +19,9 @@ import {
   loadCatalogoOrgao,
   loadCatalogoUnidadeAtiva,
   nomeDaUnidade,
+  planoVazio,
   prefixo,
+  registrarEnvio,
   registrarUnidade,
   renomearUnidade,
   saveAnotacoesCatalogo,
@@ -64,6 +66,7 @@ function criar(nome: string): string {
 function encher(id: string | null, sigla: string): void {
   espiarUnidade(id, () => {
     const { id: planoId } = criarPlano(`Plano ${sigla}`);
+    registrarEnvio(planoId, planoVazio());
     saveCamera(planoId, { x: 1, y: 1, zoom: 1 });
     saveSetores({ version: SETORES_VERSION, itens: [] });
     savePainel({ version: 1, filas: [], grupos: [], foraDasFilas: [] } as unknown as Parameters<typeof savePainel>[0]);

@@ -2678,6 +2678,43 @@ seguintes.
 
 ---
 
+## D-57 · Comparar com um arquivo que voltou
+
+**Decisão.** "Comparar com um arquivo…", no menu Plano, mostra o que uma proposta
+muda: localizadores, transições e recursos (regras de ATP, preferências, modelos)
+que entram, mudam ou saem, campo a campo. É a primeira de cinco fases da demo 17
+(`demos/17-comparar-propostas.md`), feita para quem cuida das ATPs e recebe
+sugestões de várias pessoas. **Nesta fase só mostra; não altera o plano.**
+
+**Por que.**
+
+- **Três lados.** Compara a cópia enviada, o plano de hoje e a proposta
+  (`domain/comparacao.ts`). Só com dois, o que mudou aqui depois do envio pareceria
+  desfeito por quem propôs. O que os dois lados mexeram vem separado, no topo.
+- **Salvar cópia já guarda a versão enviada.** Não há comando novo: "Salvar cópia"
+  registra as três últimas de cada plano na unidade (`infra/storage/envios.ts`).
+  Um "Enviar para propostas" à parte seria esquecido na hora em que importa.
+- **A cópia de origem é a que menos difere da proposta**, e não a mais nova. O
+  arquivo não precisa carregar marca nenhuma, e quem propõe pode usar uma versão
+  anterior do app. A pessoa pode trocar a base.
+- **As peças se reconhecem pelo id**, que o arquivo preserva. Apagada e refeita,
+  vale o nome do localizador, as pontas da seta ou o número da regra, e só quando
+  o par é único: com nomes repetidos, "sai" e "entra" é mais honesto que adivinhar.
+- **Posição, "já criado" e número da regra não são mudança.** São fatos de cada
+  lugar. Setor se compara pelo nome, porque o id muda de unidade para unidade.
+- **Notas, molduras, entradas e atalhos** só geram um aviso no rodapé.
+
+**O que precisaria mudar para evoluir.**
+
+- Fase 2: o quadro só leitura com as marcações, a seleção e "Como fica".
+- Fase 3: aplicar no plano, com "alterar" e "desativar" no checklist. As
+  dependências já saem do cálculo (`Mudanca.depende`).
+- Fase 4: várias propostas ao mesmo tempo. Fase 5: a devolutiva.
+- Cópias salvas antes desta versão não foram guardadas: a comparação usa o plano
+  de hoje e avisa.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.
