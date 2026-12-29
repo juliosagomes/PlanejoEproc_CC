@@ -54,6 +54,8 @@ export interface Mudanca {
   divergente: boolean;
   /** Chaves de outras mudanças sem as quais esta não se sustenta. */
   depende: string[];
+  /** Peças de hoje que a proposta não conhecia e que esta retirada levaria junto. */
+  leva?: Peca[];
 }
 
 /** O que mudou no desenho e não entra na lista. */
@@ -226,7 +228,7 @@ function parearUnicos<T>(antes: T[], depois: T[], chave: (x: T) => string): [T, 
  * localizador de nome igual, seta entre as mesmas pontas e regra de mesmo número
  * no Eproc.
  */
-function alinhar(base: Plano, proposta: Plano): Plano {
+export function alinharProposta(base: Plano, proposta: Plano): Plano {
   const semPar = <T extends { id: string }>(l: readonly T[], outros: readonly { id: string }[]) =>
     l.filter((x) => !outros.some((o) => o.id === x.id));
   const nome = (n: Localizador) => (ehAtalho(n) ? '' : n.data.nome.trim());
@@ -269,6 +271,17 @@ function alinhar(base: Plano, proposta: Plano): Plano {
 
 /* ---------- comparar ---------- */
 
+/** O que não sobrevive sem a peça: as setas e regras do localizador, os recursos da seta. */
+function pecasLevadas(peca: Peca, agora: ReadonlyMap<string, Peca>): Peca[] {
+  const id = peca.nos[0] ?? '';
+  const outras = [...agora.values()].filter((p) => p.chave !== peca.chave);
+  if (peca.tipo === 'transicao') return outras.filter((p) => p.tipo !== 'transicao' && p.aresta === peca.aresta);
+  if (peca.tipo !== 'localizador') return [];
+  const usam = outras.filter((p) => p.tipo !== 'localizador' && p.nos.includes(id));
+  // A seta com recursos já se lê pelos recursos.
+  return usam.filter((p) => p.tipo !== 'transicao' || !usam.some((x) => x !== p && x.aresta === p.aresta));
+}
+
 /** Seta que entra ou sai com recursos aparece pelos recursos, e não duas vezes. */
 function semSetaRepetida(mudancas: Mudanca[]): Mudanca[] {
   const comRecurso = new Set(
@@ -287,7 +300,11 @@ function ligarDependencias(mudancas: Mudanca[]): Mudanca[] {
       if (m.sentido !== 'sai') return m;
       const id = m.enviado?.nos[0] ?? '';
       const usam = de('sai').filter((x) => x.tipo !== 'localizador' && x.enviado?.nos.includes(id));
-      return { ...m, depende: usam.map((x) => x.chave) };
+      // Seta que a proposta religou a outro localizador precisa ser religada antes.
+      const religadas = de('muda').filter(
+        (x) => x.tipo === 'transicao' && x.enviado?.nos.includes(id) && !x.proposta?.nos.includes(id),
+      );
+      return { ...m, depende: [...usam, ...religadas].map((x) => x.chave) };
     }
     if (m.sentido === 'sai') return m;
     return { ...m, depende: [...new Set(m.proposta?.nos.map(chaveNo) ?? [])].filter((c) => novos.has(c)) };
@@ -311,7 +328,7 @@ function foraDaLista(base: Plano, proposta: Plano): ForaDaLista[] {
  */
 export function compararPlanos(lados: { enviado?: Plano | undefined; hoje: Plano; proposta: Plano }): Comparacao {
   const base = lados.enviado ?? lados.hoje;
-  const alinhada = alinhar(base, lados.proposta);
+  const alinhada = alinharProposta(base, lados.proposta);
   const antes = pecasDoPlano(base);
   const agora = pecasDoPlano(lados.hoje);
   const depois = pecasDoPlano(alinhada);
@@ -324,7 +341,9 @@ export function compararPlanos(lados: { enviado?: Plano | undefined; hoje: Plano
     if (!enviado) {
       // Já está aqui: a proposta foi trazida antes.
       if (hoje && camposDiferentes(hoje, p).length === 0) continue;
-      mudancas.push({ ...lado, sentido: 'entra', campos: [], divergente: hoje !== undefined });
+      // Também diverge o que se apoia num localizador retirado daqui depois do envio.
+      const semApoio = p.nos.some((id) => antes.has(chaveNo(id)) && !agora.has(chaveNo(id)));
+      mudancas.push({ ...lado, sentido: 'entra', campos: [], divergente: hoje !== undefined || semApoio });
       continue;
     }
     const campos = camposDiferentes(enviado, p)
@@ -337,8 +356,22 @@ export function compararPlanos(lados: { enviado?: Plano | undefined; hoje: Plano
   for (const [chave, enviado] of antes) {
     const hoje = agora.get(chave);
     if (depois.has(chave) || !hoje) continue;
-    const divergente = camposDiferentes(enviado, hoje).length > 0;
-    mudancas.push({ chave, tipo: enviado.tipo, sentido: 'sai', enviado, hoje, campos: [], divergente, depende: [] });
+    const leva = pecasLevadas(hoje, agora).filter((p) => {
+      const era = antes.get(p.chave);
+      return !era || (enviado.tipo === 'localizador' && !era.nos.includes(enviado.nos[0] ?? ''));
+    });
+    const divergente = leva.length > 0 || camposDiferentes(enviado, hoje).length > 0;
+    mudancas.push({
+      chave,
+      tipo: enviado.tipo,
+      sentido: 'sai',
+      enviado,
+      hoje,
+      campos: [],
+      divergente,
+      depende: [],
+      ...(leva.length ? { leva } : {}),
+    });
   }
   return { mudancas: ligarDependencias(semSetaRepetida(mudancas)), fora: foraDaLista(base, alinhada) };
 }

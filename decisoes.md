@@ -2715,6 +2715,44 @@ sugestões de várias pessoas. **Nesta fase só mostra; não altera o plano.**
 
 ---
 
+## D-58 · A comparação dentro do desenho, com decisões
+
+**Decisão.** A comparação do D-57 abre no próprio desenho do plano, só leitura e
+navegável: verde com `+` entra, âmbar com `±` muda, vermelho com `−` sai. Cada
+mudança tem etiqueta com caixa de seleção, e se aceita, recusa ou deixa para
+discutir, uma a uma ou em lote. "Como fica" mostra o plano só com o que foi
+aceito. A lista da fase 1 continua, com as mesmas decisões. **Ainda não grava no
+plano**, e fechar a janela perde as decisões, depois de perguntar.
+
+**Por que.**
+
+- **Um cálculo só.** `aplicarMudancas` (`domain/aplicarMudancas.ts`) devolve outro
+  plano com as mudanças dadas. Ele desenha o quadro marcado e o "Como fica", e é o
+  que a gravação vai usar: a prévia não promete o que o plano não recebe.
+- **Peças de desenho próprias.** As do quadro do app leem setores, atalhos e
+  molduras do plano aberto na store, e o botão de recolher moldura altera esse
+  plano. As classes de CSS são as mesmas.
+- **O traço é da seta, a etiqueta é da regra.** Regra nova em seta que já existe
+  não faz a seta parecer nova.
+- **O que é necessário entra junto, e a tela diz.** Deixar de aceitar o localizador
+  devolve a "sem decisão" o que dependia dele.
+- **Em lote, o que você também mexeu não é aceito.** Fica marcado, com o primeiro
+  aberto. Aceitar vendo o painel é a escolha.
+- **Retirada que leva trabalho seu é divergência.** Se depois do envio você ligou
+  algo ao localizador que a proposta retira, o painel lista o que sairia junto.
+- **O que entra chega por fazer e sem número do Eproc**, que são fatos do lugar de
+  onde a proposta veio. A posição desce até não cobrir outro localizador.
+
+**O que precisaria mudar para evoluir.**
+
+- Fase 3: gravar o "Como fica" no plano, com cópia de segurança antes, e dizer no
+  checklist o que é "alterar" e "desativar". Hoje a regra alterada mantém o "já
+  criado" que tinha.
+- Guardar as decisões para continuar depois (fase 5).
+- Molduras aparecem sempre abertas no quadro da comparação.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.

@@ -137,10 +137,19 @@ export function descreverPeca(p: Peca): string {
 
 export const pecaDe = (m: Mudanca): Peca | undefined => m.hoje ?? m.enviado ?? m.proposta;
 
-export function nomeDaMudanca(m: Mudanca): string {
-  const p = pecaDe(m);
-  if (!p) return '';
+export function nomeDaPeca(p: Peca): string {
   const n = p.recurso?.eprocAtp;
   const nome = p.nome.trim() || (p.tipo === 'transicao' ? `${p.origem || 'sem nome'} → ${p.destino || 'sem nome'}` : 'Sem nome');
   return n === undefined ? nome : `Regra ${n} · ${nome}`;
 }
+
+export function nomeDaMudanca(m: Mudanca): string {
+  const p = pecaDe(m);
+  return p ? nomeDaPeca(p) : '';
+}
+
+export const SENTIDO = {
+  entra: { sinal: '+', nome: 'Entra' },
+  muda: { sinal: '±', nome: 'Muda' },
+  sai: { sinal: '−', nome: 'Sai' },
+} as const;

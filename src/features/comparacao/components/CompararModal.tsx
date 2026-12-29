@@ -1,18 +1,15 @@
 import { useMemo, useState } from 'react';
-import { compararPlanos, envioDeOrigem, type Mudanca, type Peca } from '@/domain';
+import { aplicarMudancas, compararPlanos, envioDeOrigem, type Mudanca } from '@/domain';
+import { Alternador } from '@/components/Alternador';
 import { useJanela } from '@/components/useJanela';
 import { listEnvios } from '@/infra/storage';
 import { cn } from '@/utils/cn';
+import { DECISAO_LABEL, decidir, type Decisao, type Decisoes, type Resultado } from '../decisoes';
 import type { Par } from '../parear';
-import {
-  TIPO_LABEL,
-  descreverPeca,
-  diffLinhas,
-  linhasDoCampo,
-  nomeDaMudanca,
-  rotuloCampo,
-  type LinhaDiff,
-} from '../textos';
+import { planoMarcado, tracosDoQuadro } from '../quadro';
+import { SENTIDO, TIPO_LABEL, nomeDaMudanca } from '../textos';
+import { DetalheMudanca } from './DetalheMudanca';
+import { QuadroComparacao } from './QuadroComparacao';
 
 interface CompararModalProps {
   nomeArquivo: string;
@@ -22,18 +19,32 @@ interface CompararModalProps {
 }
 
 const HOJE = 'hoje';
-const SENTIDO = {
-  entra: { sinal: '+', nome: 'Entra' },
-  muda: { sinal: '±', nome: 'Muda' },
-  sai: { sinal: '−', nome: 'Sai' },
-} as const;
+type Visao = 'plano' | 'lista';
+type Versao = 'marcado' | 'hoje' | 'fica';
+const SEM_DECISAO: Decisoes = new Map();
+const SEM_SELECAO: ReadonlySet<string> = new Set();
 
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-/** O que mudou num arquivo que voltou (decisoes.md#D-57). Só mostra; não altera o plano. */
+const quantas = (n: number, um: string, varias: string) => (n === 1 ? `1 ${um}` : `${n} ${varias}`);
+
+/** O que aconteceu além do que foi pedido. Vazio quando não houve surpresa. */
+function resumoDoResultado(r: Resultado, mudancas: readonly Mudanca[]): string {
+  const nomes = (chaves: string[]) =>
+    chaves.flatMap((c) => mudancas.find((m) => m.chave === c) ?? []).map((m) => `"${nomeDaMudanca(m)}"`).join(', ');
+  return [
+    r.juntas.length > 0 && `Aceita também, porque é necessária: ${nomes(r.juntas)}.`,
+    r.devolvidas.length > 0 && `Voltou a ficar sem decisão, porque dependia desta: ${nomes(r.devolvidas)}.`,
+    r.pedemEscolha.length > 0 &&
+      `${quantas(r.pedemEscolha.length, 'mudança não foi aceita', 'mudanças não foram aceitas')}: você também mexeu, e a escolha é uma a uma.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** O que mudou num arquivo que voltou (decisoes.md#D-57, D-58). Não altera o plano. */
 export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalProps) {
-  const ref = useJanela(true, onFechar);
   const [indice, setIndice] = useState(0);
   const par = pares[indice] ?? pares[0];
   const envios = useMemo(() => (par ? listEnvios(par.planoId) : []), [par]);
@@ -41,43 +52,118 @@ export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalPro
   // Guardada com o plano: trocar de plano volta à cópia sugerida para ele.
   const [escolha, setEscolha] = useState<{ indice: number; base: string } | null>(null);
   const base = escolha?.indice === indice ? escolha.base : sugerido;
-  const comparacao = useMemo(() => {
-    if (!par) return { mudancas: [], fora: [] };
-    const enviado = envios.find((e) => e.id === base)?.plano;
-    return compararPlanos({ enviado, hoje: par.hoje, proposta: par.proposta });
-  }, [par, envios, base]);
-  const [chave, setChave] = useState<string | null>(null);
-  if (!par) return null;
+  const lados = useMemo(
+    () => par && { enviado: envios.find((e) => e.id === base)?.plano, hoje: par.hoje, proposta: par.proposta },
+    [par, envios, base],
+  );
+  const { mudancas, fora } = useMemo(() => (lados ? compararPlanos(lados) : { mudancas: [], fora: [] }), [lados]);
 
-  const { mudancas, fora } = comparacao;
+  const [visao, setVisao] = useState<Visao>('plano');
+  const [versao, setVersao] = useState<Versao>('marcado');
+  const [chave, setChave] = useState<string | null>(null);
+  const [foco, setFoco] = useState<{ chave: string; n: number } | null>(null);
+  const [selecao, setSelecao] = useState<ReadonlySet<string>>(SEM_SELECAO);
+  const [decisoes, setDecisoes] = useState<Decisoes>(SEM_DECISAO);
+  const [aviso, setAviso] = useState('');
+
+  const podePerder = () =>
+    decisoes.size === 0 || window.confirm('As decisões tomadas nesta comparação serão perdidas. Continuar?');
+  const fechar = () => {
+    if (podePerder()) onFechar();
+  };
+  const ref = useJanela(true, fechar);
+
+  const marcado = useMemo(() => (lados ? planoMarcado(lados, mudancas) : null), [lados, mudancas]);
+  const tracos = useMemo(
+    () => (lados && marcado ? tracosDoQuadro(lados, mudancas, marcado) : new Map()),
+    [lados, mudancas, marcado],
+  );
+  const comoFica = useMemo(
+    () => (lados ? aplicarMudancas(lados, mudancas.filter((m) => decisoes.get(m.chave) === 'aceita')) : null),
+    [lados, mudancas, decisoes],
+  );
+  if (!par || !marcado || !comoFica) return null;
+
   const grupos = [
     { titulo: 'Você também mexeu', itens: mudancas.filter((m) => m.divergente) },
     { titulo: 'Entram', itens: mudancas.filter((m) => !m.divergente && m.sentido === 'entra') },
     { titulo: 'Mudam', itens: mudancas.filter((m) => !m.divergente && m.sentido === 'muda') },
     { titulo: 'Saem', itens: mudancas.filter((m) => !m.divergente && m.sentido === 'sai') },
   ].filter((g) => g.itens.length > 0);
-  const atual = mudancas.find((m) => m.chave === chave) ?? grupos[0]?.itens[0];
+  const emOrdem = grupos.flatMap((g) => g.itens);
+  const atual = mudancas.find((m) => m.chave === chave) ?? emOrdem[0];
+  const posicao = atual ? emOrdem.indexOf(atual) : -1;
+
+  const recomecar = () => {
+    setChave(null);
+    setFoco(null);
+    setSelecao(SEM_SELECAO);
+    setDecisoes(SEM_DECISAO);
+    setAviso('');
+  };
+  const irPara = (c: string) => {
+    setChave(c);
+    setAviso('');
+    setFoco((f) => ({ chave: c, n: (f?.n ?? 0) + 1 }));
+  };
+  const alternar = (c: string) =>
+    setSelecao((s) => {
+      const n = new Set(s);
+      if (!n.delete(c)) n.add(c);
+      return n;
+    });
+  const aplicarDecisao = (chaves: string[], d: Decisao | null) => {
+    const r = decidir(mudancas, decisoes, chaves, d);
+    setDecisoes(r.decisoes);
+    setAviso(resumoDoResultado(r, mudancas));
+    return r;
+  };
+  const decidirSelecao = (d: Decisao) => {
+    const r = aplicarDecisao([...selecao], d);
+    // Continuam marcadas só as que pedem escolha, com a primeira aberta.
+    setSelecao(new Set(r.pedemEscolha));
+    const primeira = r.pedemEscolha[0];
+    if (primeira) {
+      setChave(primeira);
+      setFoco((f) => ({ chave: primeira, n: (f?.n ?? 0) + 1 }));
+    }
+  };
+  const contar = (d: Decisao) => [...decisoes.values()].filter((x) => x === d).length;
+  const semDecisao = mudancas.length - decisoes.size;
+  const todasMarcadas = mudancas.length > 0 && selecao.size === mudancas.length;
+
+  const painel = atual && (
+    <div className={cn('flex flex-col min-w-0 min-h-0', visao === 'plano' ? 'painel-mudanca' : 'flex-1')}>
+      <div className="flex-1 min-h-0 overflow-auto scroll p-5">
+        <DetalheMudanca m={atual} mudancas={mudancas} comEnvio={base !== HOJE} />
+      </div>
+      <div className="px-5 py-3 flex items-center gap-2 flex-wrap" style={{ borderTop: '1px solid var(--borda)' }}>
+        <BotoesDecisao
+          atual={decisoes.get(atual.chave) ?? null}
+          onDecidir={(d) => aplicarDecisao([atual.chave], d)}
+        />
+      </div>
+    </div>
+  );
 
   return (
     <>
-      <div className="scrim no-print" onClick={onFechar} />
+      <div className="scrim no-print" onClick={fechar} />
       <div
         ref={ref}
         className="modal"
         role="dialog"
         aria-modal="true"
         aria-label={`Comparar com ${nomeArquivo}`}
-        style={{ width: 'min(1120px, 95vw)', height: 'min(760px, 90vh)' }}
+        style={{ width: 'min(1680px, 97vw)', height: '95vh', maxHeight: '95vh' }}
       >
-        <div className="px-5 pt-4 pb-3 flex items-end gap-4 flex-wrap" style={{ borderBottom: '1px solid var(--borda)' }}>
+        <div className="px-5 pt-3 pb-3 flex items-end gap-4 flex-wrap" style={{ borderBottom: '1px solid var(--borda)' }}>
           <div className="flex-1 min-w-[240px]">
             <h2 className="text-[14px] font-semibold m-0 break-words">Comparar com {nomeArquivo}</h2>
             <div className="text-[12px] text-texto-2 mt-0.5">
               {mudancas.length === 0
                 ? 'Nenhuma diferença no fluxo'
-                : mudancas.length === 1
-                  ? '1 mudança proposta'
-                  : `${mudancas.length} mudanças propostas`}
+                : quantas(mudancas.length, 'mudança proposta', 'mudanças propostas')}
               {pares.length === 1 && ` em "${par.hoje.planoNome}"`}
             </div>
           </div>
@@ -88,7 +174,11 @@ export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalPro
                 className="input"
                 style={{ width: 230 }}
                 value={indice}
-                onChange={(e) => setIndice(Number(e.target.value))}
+                onChange={(e) => {
+                  if (!podePerder()) return;
+                  recomecar();
+                  setIndice(Number(e.target.value));
+                }}
               >
                 {pares.map((p, i) => (
                   <option key={i} value={i}>
@@ -104,7 +194,11 @@ export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalPro
               className="input"
               style={{ width: 275 }}
               value={base}
-              onChange={(e) => setEscolha({ indice, base: e.target.value })}
+              onChange={(e) => {
+                if (!podePerder()) return;
+                recomecar();
+                setEscolha({ indice, base: e.target.value });
+              }}
             >
               {envios.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -123,11 +217,104 @@ export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalPro
           </div>
         )}
 
-        {atual ? (
+        {atual && (
+          <div
+            className="px-5 py-2 flex items-center gap-3 flex-wrap text-[12px]"
+            style={{ borderBottom: '1px solid var(--borda)' }}
+          >
+            <Alternador<Visao>
+              rotulo="Ver as mudanças"
+              opcoes={[
+                { id: 'plano', label: 'No plano' },
+                { id: 'lista', label: 'Em lista' },
+              ]}
+              valor={visao}
+              onChange={(v) => {
+                setVisao(v);
+                // Do item aberto na lista para o lugar dele no quadro.
+                if (v === 'plano' && chave) irPara(chave);
+              }}
+            />
+            {visao === 'plano' && (
+              <>
+                <Alternador<Versao>
+                  rotulo="Versão do plano"
+                  opcoes={[
+                    { id: 'marcado', label: 'Com marcações' },
+                    { id: 'hoje', label: 'Como está hoje' },
+                    { id: 'fica', label: 'Como fica' },
+                  ]}
+                  valor={versao}
+                  onChange={setVersao}
+                />
+                {versao === 'marcado' && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-label="Mudança anterior"
+                      onClick={() => irPara(emOrdem[(posicao - 1 + emOrdem.length) % emOrdem.length]?.chave ?? atual.chave)}
+                    >
+                      ←
+                    </button>
+                    <span className="text-texto-2 px-1 tabular-nums">
+                      {posicao + 1} de {emOrdem.length}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-label="Próxima mudança"
+                      onClick={() => irPara(emOrdem[(posicao + 1) % emOrdem.length]?.chave ?? atual.chave)}
+                    >
+                      →
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            <span className="flex-1" />
+            {selecao.size > 0 && (
+              <div className="flex items-center gap-2" role="group" aria-label="Mudanças selecionadas">
+                <span className="font-medium">{quantas(selecao.size, 'selecionada', 'selecionadas')}</span>
+                <BotoesDecisao atual={null} onDecidir={(d) => d && decidirSelecao(d)} />
+              </div>
+            )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setSelecao(todasMarcadas ? SEM_SELECAO : new Set(mudancas.map((m) => m.chave)))}
+            >
+              {todasMarcadas ? 'Desmarcar todas' : 'Marcar todas'}
+            </button>
+          </div>
+        )}
+
+        {atual && visao === 'plano' && (
+          <div className="flex flex-1 min-h-0">
+            <div className="flex-1 min-w-0 bg-fundo" style={{ borderRight: '1px solid var(--borda)' }}>
+              <QuadroComparacao
+                plano={versao === 'hoje' ? par.hoje : versao === 'fica' ? comoFica : marcado}
+                mudancas={versao === 'marcado' ? mudancas : []}
+                tracos={tracos}
+                foco={foco}
+                decisoes={decisoes}
+                selecao={selecao}
+                atual={atual.chave}
+                onAbrir={(c) => {
+                  setChave(c);
+                  setAviso('');
+                }}
+                onAlternar={alternar}
+              />
+            </div>
+            {painel}
+          </div>
+        )}
+        {atual && visao === 'lista' && (
           <div className="flex flex-1 min-h-0">
             <nav
               aria-label="Mudanças"
-              className="w-[310px] flex-shrink-0 overflow-auto scroll pb-3"
+              className="w-[330px] flex-shrink-0 overflow-auto scroll pb-3"
               style={{ borderRight: '1px solid var(--borda)' }}
             >
               {grupos.map((g) => (
@@ -136,33 +323,77 @@ export function CompararModal({ nomeArquivo, pares, onFechar }: CompararModalPro
                     {g.titulo} ({g.itens.length})
                   </h3>
                   {g.itens.map((m) => (
-                    <ItemMudanca key={m.chave} m={m} atual={m === atual} onAbrir={() => setChave(m.chave)} />
+                    <ItemMudanca
+                      key={m.chave}
+                      m={m}
+                      atual={m === atual}
+                      decisao={decisoes.get(m.chave)}
+                      marcada={selecao.has(m.chave)}
+                      onMarcar={() => alternar(m.chave)}
+                      onAbrir={() => {
+                        setChave(m.chave);
+                        setAviso('');
+                      }}
+                    />
                   ))}
                 </section>
               ))}
             </nav>
-            <div className="flex-1 min-w-0 overflow-auto scroll p-5" aria-live="polite">
-              <DetalheMudanca m={atual} mudancas={mudancas} comEnvio={base !== HOJE} />
-            </div>
+            {painel}
           </div>
-        ) : (
+        )}
+        {!atual && (
           <div className="flex-1 grid place-items-center text-[13px] text-texto-2 p-6 text-center">
             Os localizadores, transições e regras são os mesmos.
           </div>
         )}
 
         <div
-          className="px-5 py-3 flex items-center gap-3"
+          className="px-5 py-3 flex items-center gap-4"
           style={{ borderTop: '1px solid var(--borda)', background: 'var(--fundo)' }}
         >
-          <span className="flex-1 text-[12px] text-texto-2">
-            {fora.length > 0 && `Também há diferença em: ${fora.join(', ')}.`}
-          </span>
-          <button type="button" className="btn" onClick={onFechar}>
+          <div className="flex-1 text-[12px] text-texto-2">
+            <div role="status" className={cn(aviso && 'text-texto font-medium')}>
+              {aviso ||
+                (decisoes.size > 0 &&
+                  [
+                    contar('aceita') > 0 && quantas(contar('aceita'), 'aceita', 'aceitas'),
+                    contar('recusada') > 0 && quantas(contar('recusada'), 'recusada', 'recusadas'),
+                    contar('discutir') > 0 && `${contar('discutir')} para discutir`,
+                    semDecisao > 0 && `${semDecisao} sem decisão`,
+                  ]
+                    .filter(Boolean)
+                    .join(', '))}
+            </div>
+            {fora.length > 0 && <div>Também há diferença em: {fora.join(', ')}.</div>}
+          </div>
+          <button type="button" className="btn" onClick={fechar}>
             Fechar
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+const VERBO: Record<Decisao, string> = { aceita: 'Aceitar', discutir: 'Discutir', recusada: 'Recusar' };
+
+/** Clicar na decisão já tomada a desfaz. */
+function BotoesDecisao({ atual, onDecidir }: { atual: Decisao | null; onDecidir: (d: Decisao | null) => void }) {
+  return (
+    <>
+      {(['aceita', 'discutir', 'recusada'] as const).map((d) => (
+        <button
+          key={d}
+          type="button"
+          className={cn('btn btn-sm', atual === d && 'btn-primary')}
+          aria-pressed={atual === d}
+          title={atual === d ? 'Clique de novo para desfazer' : undefined}
+          onClick={() => onDecidir(atual === d ? null : d)}
+        >
+          {atual === d ? DECISAO_LABEL[d] : VERBO[d]}
+        </button>
+      ))}
     </>
   );
 }
@@ -177,116 +408,45 @@ function Sinal({ sentido }: { sentido: Mudanca['sentido'] }) {
   );
 }
 
-function ItemMudanca({ m, atual, onAbrir }: { m: Mudanca; atual: boolean; onAbrir: () => void }) {
+function ItemMudanca({
+  m,
+  atual,
+  decisao,
+  marcada,
+  onMarcar,
+  onAbrir,
+}: {
+  m: Mudanca;
+  atual: boolean;
+  decisao: Decisao | undefined;
+  marcada: boolean;
+  onMarcar: () => void;
+  onAbrir: () => void;
+}) {
   return (
-    <button
-      type="button"
-      onClick={onAbrir}
-      aria-current={atual}
-      className={cn(
-        'w-full flex items-start gap-2 px-4 py-1.5 text-left border-0 cursor-pointer text-texto',
-        atual ? 'bg-destaque-suave' : 'bg-transparent hover:bg-superficie-2',
-      )}
-    >
-      <Sinal sentido={m.sentido} />
-      <span className="min-w-0">
-        <span className="block text-[12.5px] font-medium break-words">{nomeDaMudanca(m)}</span>
-        <span className="block text-[11.5px] text-texto-3">{TIPO_LABEL[m.tipo]}</span>
-      </span>
-    </button>
-  );
-}
-
-const TITULO_SENTIDO = { entra: 'não existe no plano', muda: 'alteração proposta', sai: 'proposta de retirar' } as const;
-
-function DetalheMudanca({ m, mudancas, comEnvio }: { m: Mudanca; mudancas: Mudanca[]; comEnvio: boolean }) {
-  const nomes = m.depende.flatMap((c) => mudancas.find((x) => x.chave === c) ?? []).map((x) => `"${nomeDaMudanca(x)}"`);
-  const peca = m.proposta ?? m.hoje;
-  return (
-    <div className="flex flex-col gap-4 text-[12.5px] max-w-[860px]">
-      <div>
-        <h3 className="text-[15px] font-semibold m-0 break-words">{nomeDaMudanca(m)}</h3>
-        <div className="text-texto-2 mt-0.5">
-          {TIPO_LABEL[m.tipo]}, {TITULO_SENTIDO[m.sentido]}
-        </div>
-      </div>
-      {m.divergente && (
-        <div className="rounded-lg px-3 py-2" style={{ background: 'var(--aviso-suave)', border: '1px solid var(--aviso-borda)' }}>
-          {avisoDivergencia(m)}
-        </div>
-      )}
-      {m.campos.length > 0 && m.enviado && m.proposta && (
-        <Tabela m={m} enviado={m.enviado} proposta={m.proposta} comEnvio={comEnvio && m.divergente} />
-      )}
-      {peca && (
-        <div>
-          <h4 className="text-[12.5px] font-semibold m-0 mb-1">{m.sentido === 'sai' ? 'Como está hoje' : 'Na proposta'}</h4>
-          <p className="m-0 leading-relaxed text-[13px]">{descreverPeca(peca)}</p>
-        </div>
-      )}
-      {nomes.length > 0 && (
-        <p className="m-0 text-texto-2">
-          {m.sentido === 'sai' ? 'Sai junto com' : 'Precisa do localizador novo'} {nomes.join(', ')}.
-        </p>
-      )}
+    <div className={cn('flex items-start pl-4', atual ? 'bg-destaque-suave' : 'hover:bg-superficie-2')}>
+      <input
+        type="checkbox"
+        className="mt-2.5"
+        checked={marcada}
+        onChange={onMarcar}
+        aria-label={`Selecionar ${nomeDaMudanca(m)}`}
+      />
+      <button
+        type="button"
+        onClick={(e) => (e.shiftKey ? onMarcar() : onAbrir())}
+        aria-current={atual}
+        className="flex-1 min-w-0 flex items-start gap-2 pl-2 pr-4 py-1.5 text-left border-0 cursor-pointer text-texto bg-transparent"
+      >
+        <Sinal sentido={m.sentido} />
+        <span className="min-w-0">
+          <span className="block text-[12.5px] font-medium break-words">{nomeDaMudanca(m)}</span>
+          <span className="block text-[11.5px] text-texto-3">
+            {TIPO_LABEL[m.tipo]}
+            {decisao && <span className="text-texto-2 font-medium"> · {DECISAO_LABEL[decisao]}</span>}
+          </span>
+        </span>
+      </button>
     </div>
-  );
-}
-
-function avisoDivergencia(m: Mudanca): string {
-  if (m.sentido === 'sai') return 'A proposta retira, mas você alterou isto depois de salvar a cópia.';
-  if (!m.hoje) return 'Você retirou isto do plano depois de salvar a cópia, e a proposta altera.';
-  return 'Você também alterou isto depois de salvar a cópia. Compare os dois antes de decidir.';
-}
-
-/** Coluna "Na cópia" só quando os dois lados mudaram; no resto, ela repetiria a de hoje. */
-function Tabela({ m, enviado, proposta, comEnvio }: { m: Mudanca; enviado: Peca; proposta: Peca; comEnvio: boolean }) {
-  const { hoje } = m;
-  return (
-    <div className="overflow-x-auto">
-      <table className="tabela-mudanca">
-        <thead>
-          <tr>
-            <td />
-            {comEnvio && <th scope="col">Na cópia salva</th>}
-            {hoje && <th scope="col">Hoje no plano</th>}
-            <th scope="col">Na proposta</th>
-          </tr>
-        </thead>
-        <tbody>
-          {m.campos.map(({ campo }) => {
-            const antes = linhasDoCampo(enviado, campo);
-            return (
-              <tr key={campo}>
-                <th scope="row">{rotuloCampo(campo)}</th>
-                {comEnvio && <Celula linhas={diffLinhas(antes, antes)} />}
-                {hoje && <Celula linhas={diffLinhas(antes, linhasDoCampo(hoje, campo))} />}
-                <Celula linhas={diffLinhas(antes, linhasDoCampo(proposta, campo))} mudou />
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function Celula({ linhas, mudou }: { linhas: LinhaDiff[]; mudou?: boolean }) {
-  // Diferença que o texto não alcança (campo que este build não conhece).
-  const muda = mudou && linhas.length > 0 && linhas.every((l) => l.sinal === '=');
-  return (
-    <td>
-      {linhas.every((l) => l.sinal === '-') && !muda && <span className="text-texto-3">Nada</span>}
-      {linhas.map((l, i) =>
-        l.sinal === '+' ? (
-          <ins key={i}>+ {l.texto}</ins>
-        ) : l.sinal === '-' ? (
-          <del key={i}>{l.texto}</del>
-        ) : (
-          <div key={i}>{l.texto}</div>
-        ),
-      )}
-      {muda && <div className="text-texto-2">Há uma diferença de detalhe que não sei descrever.</div>}
-    </td>
   );
 }

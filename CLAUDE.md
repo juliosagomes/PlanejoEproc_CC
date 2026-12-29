@@ -179,7 +179,8 @@ vale para os outros coletores, mais:
   entra em `SUFIXOS_DA_UNIDADE` (`infra/storage/unidadesLocais.ts`).
 - **Proposta** — cópia de um plano que voltou alterada por outra pessoa. Compara-se com
   a **cópia enviada** e com o plano de hoje (decisoes.md#D-57). Campo novo em
-  localizador ou recurso precisa entrar em `pecasDoPlano` (`domain/comparacao.ts`).
+  localizador ou recurso precisa entrar em `pecasDoPlano` (`domain/comparacao.ts`)
+  e, se não for cópia simples, em `aplicarMudancas` (D-58).
 - **Ações Preferenciais Vinculadas** — rótulo do bloco, no painel do
   localizador, que junta três origens com selo próprio: as que **já atuam** nele
   segundo o Eproc (informação, `decisoes.md#D-16`), as **planejadas** pelo usuário

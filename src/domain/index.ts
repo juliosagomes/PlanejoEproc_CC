@@ -18,5 +18,6 @@ export * from './anotacoesCatalogo';
 export * from './sessao';
 export * from './unidadesLocais';
 export * from './comparacao';
+export * from './aplicarMudancas';
 export * from './painel';
 export * from './mapas';
