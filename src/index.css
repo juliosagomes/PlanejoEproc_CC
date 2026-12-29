@@ -1216,7 +1216,8 @@ body {
   .brand-mark {
     width: 26px;
     height: 26px;
-    border-radius: 6px;
+    /* 12% do lado, o mesmo canto do ícone da extensão (docs/marca/). */
+    border-radius: 12%;
     background: linear-gradient(135deg, oklch(0.65 0.13 245), oklch(0.55 0.15 265));
     display: inline-flex;
     align-items: center;

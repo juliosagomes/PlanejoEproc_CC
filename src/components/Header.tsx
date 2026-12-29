@@ -338,7 +338,7 @@ export function Header(props: HeaderProps) {
         title={rotuloSidebar}
         aria-label={rotuloSidebar}
       >
-        <GlifoMarca width={17} height={17} />
+        <GlifoMarca width={26} height={26} />
       </button>
 
       <SessaoBadge sessao={sessao} onTrocar={props.onTrocarSessao} />

@@ -93,10 +93,14 @@ function amostrar(x, y, n) {
   const fundo = [0, 1, 2].map((i) => Math.round(COR_A[i] + (COR_B[i] - COR_A[i]) * t));
 
   // Glifo: nó superior-esquerdo → aresta → nó inferior-direito.
-  const rNo = 0.2;
-  const noA = Math.hypot(u + 0.34, v + 0.34) - rNo;
-  const noB = Math.hypot(u - 0.34, v - 0.34) - rNo;
-  const aresta = distSegmento(u, v, -0.34, -0.34, 0.34, 0.34, 0.15);
+  // Proporções da identidade v1 (docs/marca/): nós e aresta mais grossos que
+  // os de antes (r 0,20 em ±0,34, aresta 0,15), para o ícone de 16px não
+  // virar um fio. Os centros em ±0,375 caem em borda de pixel a 16/32/48.
+  const rNo = 0.26;
+  const c = 0.375;
+  const noA = Math.hypot(u + c, v + c) - rNo;
+  const noB = Math.hypot(u - c, v - c) - rNo;
+  const aresta = distSegmento(u, v, -c, -c, c, c, 0.22);
   const glifo = Math.min(noA, noB, aresta);
 
   return glifo <= 0 ? [255, 255, 255] : fundo;
