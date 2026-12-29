@@ -36,3 +36,19 @@ declare global {
   }
 }
 window.__espelho = { canvas: useCanvasStore, sessao: useSessaoStore };
+
+/**
+ * `?gerarMapa=1` (capturas da loja): depois de entrar, abre o diálogo "Gerar
+ * mapa descritivo" com todos os localizadores do plano, como a barra de seleção
+ * em lote faz quando vários estão selecionados.
+ */
+import { useMapasStore } from '@/features/mapas/store';
+
+if (new URLSearchParams(window.location.search).get('gerarMapa') === '1') {
+  const pedir = () => {
+    const nos = useCanvasStore.getState().nodes.filter((n) => n.type === 'localizador');
+    if (nos.length) useMapasStore.getState().pedirGeracao(nos.map((n) => n.id));
+    else setTimeout(pedir, 50);
+  };
+  setTimeout(pedir, 300);
+}
