@@ -3,6 +3,7 @@ import { GlifoMarca } from '@/components/BrandMark';
 import { Icon } from '@/components/Icon';
 import { ItemMenu, MenuSuspenso, SeparadorMenu, TituloMenu } from '@/components/MenuSuspenso';
 import { PlanSwitcher } from '@/features/plans/PlanSwitcher';
+import { SeletorUnidade } from '@/features/sessao/components/SeletorUnidade';
 import { SessaoBadge } from '@/features/sessao/components/SessaoBadge';
 import { useTemaStore } from '@/features/tema/store';
 import type { PlanIndexEntry } from '@/infra/storage';
@@ -195,7 +196,7 @@ function MenuPlano(p: MenuPlanoProps) {
       <ItemMenu
         icone={<Icon.Download />}
         rotulo={`Salvar cópia de todos (${p.totalPlanos})`}
-        descricao="Um arquivo só, com todos os planos do navegador"
+        descricao="Um arquivo só, com todos os planos da lista"
         disabled={p.totalPlanos <= 1}
         onSelect={p.onSalvarTodos}
       />
@@ -352,7 +353,11 @@ export function Header(props: HeaderProps) {
         <GlifoMarca width={26} height={26} />
       </button>
 
-      <SessaoBadge sessao={sessao} onTrocar={props.onTrocarSessao} />
+      {sessao.tipo === 'local' ? (
+        <SeletorUnidade unidadeId={sessao.unidadeId ?? null} onSair={props.onTrocarSessao} />
+      ) : (
+        <SessaoBadge sessao={sessao} onTrocar={props.onTrocarSessao} />
+      )}
 
       {noFluxo && (
         <>

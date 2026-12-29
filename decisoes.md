@@ -2634,6 +2634,50 @@ plano quando ele vem do catálogo, e comparar por ele.
 
 ---
 
+## D-56 · Unidades no modo local, trocadas no cabeçalho
+
+**Decisão.** O modo local passa a ter várias unidades, uma aberta por vez em cada
+aba do navegador. O botão "Modo local" vira o seletor. Cada unidade tem o seu
+silo (`planejoeproc:uni:<id>:`), com planos, setores, painel, mapas, conjuntos e
+catálogos próprios. Pacote com mais de um plano pergunta para onde vai, e o
+padrão é uma unidade nova. Direção escolhida pelo usuário entre três demos
+(`demos/14` a `16`), com a consulta da 15 e a comparação da 16 nas etapas
+seguintes.
+
+**Por que.**
+
+- **O isolamento por prefixo já existia (D-9); faltava ter mais de um local.** Um
+  pacote recebido caía na lista aberta e fundia os setores dele nos daqui.
+- **A principal não muda de chave.** É o silo `planejoeproc:` de sempre, sem id.
+  Não há migração, e quem tem uma unidade só continua lendo "Modo local".
+- **Os catálogos passam a ser da unidade.** Eram do navegador: com uma chave
+  `ativa` só, a 1ª Vara de Família sugeriria localizadores da 2ª Cível. Isto
+  revê o D-7, o D-16 e o D-25 nesse ponto. Na lotação, o do navegador vale até
+  ela gravar o seu.
+- **A sincronização confere antes de gravar.** Se a aba do Eproc está noutra
+  unidade (host e sigla; o login pode mudar), nada é gravado e a pessoa diz onde
+  guardar. Trocar de unidade durante a leitura também não grava.
+- **Nome repetido ganha a origem entre parênteses**, e os atalhos entre os planos
+  que chegam acompanham: o D-40 procura por nome quando o id é de outro lugar.
+- **O pacote diz de onde veio** (`origem`: nome, sigla e ids dos planos), sem subir
+  a versão e sem o login do Eproc. Os ids servem à comparação de versões, e por
+  isso são gravados desde já.
+- **Excluir segue uma lista de chaves**, nunca o prefixo: `planejoeproc:` é começo
+  de todas as outras. Chave nova por silo entra em `SUFIXOS_DA_UNIDADE`. Pelo mesmo
+  motivo a principal não pode ser apagada, só esvaziada (D-18).
+
+**O que precisaria mudar para evoluir.**
+
+- Etapa 2: abrir o arquivo só para consulta, e mover ou copiar planos entre
+  unidades (hoje, só salvando cópia e abrindo na outra).
+- Etapa 3: comparar a versão nova de um arquivo com a que se tem, pelos `planoIds`.
+- Arquivo de **um** plano ainda entra direto na unidade aberta.
+- A conferência do Eproc acontece depois da leitura completa. Antes dela, pediria
+  uma leitura só da identificação da aba.
+- "Levar os planos locais" para uma lotação (D-48, desligada) só olha a principal.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.

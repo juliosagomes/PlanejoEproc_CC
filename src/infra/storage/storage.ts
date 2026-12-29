@@ -766,7 +766,7 @@ export function excluirTodosPlanos(): number {
   try {
     c.storage.removeItem(c.indexK);
     c.storage.removeItem(c.activeK);
-    ativoDaAba = null;
+    if (ativoDaAba?.activeK === c.activeK) ativoDaAba = null;
     esquecerTodasCameras();
   } catch (err) {
     console.warn('[storage] Falha ao limpar o índice de planos.', err);

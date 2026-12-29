@@ -1,18 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import type { Sessao } from '@/domain';
+import type { SessaoLotacao } from '@/domain';
 import { LOTACAO_DISPONIVEL } from '@/infra/sync/config';
 import { CodigosAcessoModal } from './CodigosAcessoModal';
 import { SeloPermissao } from './SeloPermissao';
 
 interface SessaoBadgeProps {
-  sessao: Sessao;
+  sessao: SessaoLotacao;
   onTrocar: () => void;
 }
 
 /**
- * Indicador do contexto atual no cabeçalho: modo local ou lotação (com a
- * permissão). Responde "de quem são os planos que estou vendo" sem o usuário
+ * Indicador da lotação aberta no cabeçalho, com a permissão. O modo local tem o
+ * `SeletorUnidade` (decisoes.md#D-56). Responde "de quem são os planos que estou vendo" sem o usuário
  * precisar clicar em nada, e abre o menu para voltar à tela de entrada.
  *
  * Mesmo padrão de dropdown do `PlanSwitcher` — outside-click + Esc fecham.
@@ -40,9 +40,6 @@ export function SessaoBadge({ sessao, onTrocar }: SessaoBadgeProps) {
     };
   }, [open]);
 
-  const local = sessao.tipo === 'local';
-  const rotulo = local ? 'Modo local' : sessao.nome;
-
   return (
     <div className="relative" ref={wrapperRef}>
       <button
@@ -53,10 +50,10 @@ export function SessaoBadge({ sessao, onTrocar }: SessaoBadgeProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        title={local ? 'Planos guardados só neste navegador' : `Lotação: ${sessao.nome}`}
+        title={`Lotação: ${sessao.nome}`}
       >
-        {local ? <Icon.Cadeado /> : <Icon.Predio />}
-        <span className="truncate">{rotulo}</span>
+        <Icon.Predio />
+        <span className="truncate">{sessao.nome}</span>
         <Icon.ChevronDown />
       </button>
 
@@ -68,41 +65,31 @@ export function SessaoBadge({ sessao, onTrocar }: SessaoBadgeProps) {
           style={{ minWidth: 260, boxShadow: '0 4px 14px rgba(20, 22, 28, 0.12)' }}
         >
           <div className="px-3 py-2.5" style={{ borderBottom: '1px solid var(--borda)' }}>
-            <div className="section-h mb-1">
-              {local ? 'Modo local' : 'Lotação'}
+            <div className="section-h mb-1">Lotação</div>
+            <div className="text-[12.5px] font-medium leading-snug">{sessao.nome}</div>
+            <div className="mt-1.5">
+              <SeloPermissao permissao={sessao.permissao} />
+              {sessao.permissao === 'leitura' && (
+                <div className="text-[11.5px] text-texto-3 leading-snug mt-1.5">
+                  Você entrou com o código de leitura: dá para abrir os planos,
+                  gerar checklist e salvar cópia, mas não alterá-los. Para editar,
+                  é preciso o código de edição.
+                </div>
+              )}
             </div>
-            <div className="text-[12.5px] font-medium leading-snug">{rotulo}</div>
-            {local ? (
-              <div className="text-[11.5px] text-texto-3 leading-snug mt-1">
-                Os planos ficam só neste navegador. Nenhuma conexão é usada.
-              </div>
-            ) : (
-              <div className="mt-1.5">
-                <SeloPermissao permissao={sessao.permissao} />
-                {sessao.permissao === 'leitura' && (
-                  <div className="text-[11.5px] text-texto-3 leading-snug mt-1.5">
-                    Você entrou com o código de leitura: dá para abrir os planos,
-                    gerar checklist e salvar cópia, mas não alterá-los. Para editar,
-                    é preciso o código de edição.
-                  </div>
-                )}
-              </div>
-            )}
           </div>
 
-          {!local && (
-            <button
-              type="button"
-              role="menuitem"
-              className="w-full flex items-center gap-2 px-3 py-2 text-[12.5px] text-texto-2 hover:bg-superficie-2 border-0 bg-transparent cursor-pointer text-left"
-              onClick={() => {
-                setOpen(false);
-                setVerCodigos(true);
-              }}
-            >
-              <Icon.Cadeado /> Ver códigos de acesso
-            </button>
-          )}
+          <button
+            type="button"
+            role="menuitem"
+            className="w-full flex items-center gap-2 px-3 py-2 text-[12.5px] text-texto-2 hover:bg-superficie-2 border-0 bg-transparent cursor-pointer text-left"
+            onClick={() => {
+              setOpen(false);
+              setVerCodigos(true);
+            }}
+          >
+            <Icon.Cadeado /> Ver códigos de acesso
+          </button>
 
           <button
             type="button"
@@ -118,7 +105,7 @@ export function SessaoBadge({ sessao, onTrocar }: SessaoBadgeProps) {
         </div>
       )}
 
-      {verCodigos && sessao.tipo === 'lotacao' && (
+      {verCodigos && (
         <CodigosAcessoModal sessao={sessao} onFechar={() => setVerCodigos(false)} />
       )}
     </div>

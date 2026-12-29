@@ -16,6 +16,7 @@ import {
   SETORES_VERSION,
   SUBITEM_CATS,
   TIPO_CONTROLE_VALUES,
+  UNIDADES_LOCAIS_VERSION,
   type AcaoPreferencialUnidade,
   type AcaoProgramada,
   type AnotacaoRecurso,
@@ -41,10 +42,12 @@ import {
   type LocalizadorOrgao,
   type LocalizadorUnidade,
   type NotaQuadro,
+  type OrigemArquivo,
   type OrigemFila,
   type PainelUnidade,
   type Plano,
   type PrefRule,
+  type RegistroUnidades,
   type RegraSemMover,
   type SetoresUnidade,
   type Subitem,
@@ -614,14 +617,30 @@ export const PlanoSchema = z.union([
  */
 export const PLANO_BUNDLE_VERSION = 1 as const;
 
+/** De que unidade os planos saíram (decisoes.md#D-56). Arquivo antigo não traz. */
+const OrigemArquivoSchema = z.object({
+  nome: z.string().optional(),
+  sigla: z.string().optional(),
+  planoIds: z.array(z.string()),
+}) satisfies z.ZodType<OrigemArquivo>;
+
 export const PlanoBundleSchema = z.object({
   kind: z.literal('planejoeproc-bundle'),
   version: z.literal(PLANO_BUNDLE_VERSION),
   exportedAt: z.string().optional(),
+  // Origem estranha não pode impedir de abrir os planos.
+  origem: OrigemArquivoSchema.optional().catch(undefined),
   plans: z.array(PlanoSchema),
 });
 
 export type PlanoBundle = z.infer<typeof PlanoBundleSchema>;
+
+/** Unidades do modo local (decisoes.md#D-56). */
+export const RegistroUnidadesSchema = z.object({
+  version: z.literal(UNIDADES_LOCAIS_VERSION),
+  nomePrincipal: z.string().optional(),
+  itens: z.array(z.object({ id: z.string().min(1), nome: z.string() })),
+}) satisfies z.ZodType<RegistroUnidades>;
 
 /**
  * Índice de planos (multi-plano). Cada entrada é leve — só metadados — e o

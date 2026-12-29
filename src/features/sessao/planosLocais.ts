@@ -1,11 +1,16 @@
-import type { Plano } from '@/domain';
+import type { OrigemArquivo, Plano } from '@/domain';
 import {
   PLANO_BUNDLE_VERSION,
   comEscopo,
+  espiarUnidade,
+  getUnidadeAtiva,
+  getUnidadeLocalId,
+  lerUnidades,
   listPlanos,
   loadPlano,
+  type PlanoBundle,
 } from '@/infra/storage';
-import { downloadJson, hojeIso } from '@/utils/download';
+import { downloadJson, hojeIso, safeFileName } from '@/utils/download';
 
 /* ============================================================================
  * Planos do modo local, vistos de fora da sessão.
@@ -37,4 +42,45 @@ export function baixarPlanosLocais(): void {
     exportedAt: new Date().toISOString(),
     plans,
   });
+}
+
+/* Pacote da unidade aberta (decisoes.md#D-56). */
+
+/** Nome que a pessoa deu à unidade aberta, se deu algum. */
+function nomeEscolhido(): string | undefined {
+  const registro = lerUnidades();
+  const id = getUnidadeLocalId();
+  return id === null ? registro.nomePrincipal : registro.itens.find((u) => u.id === id)?.nome;
+}
+
+/**
+ * Todos os planos do silo aberto num pacote, com a origem. O login do Eproc,
+ * que faz parte da chave do catálogo, fica de fora: o arquivo é para circular.
+ */
+export function montarPacote(): PlanoBundle {
+  const entradas = listPlanos();
+  const nome = nomeEscolhido();
+  const sigla = getUnidadeAtiva()?.split('::').slice(2).join('::');
+  const origem: OrigemArquivo = {
+    ...(nome ? { nome } : {}),
+    ...(sigla ? { sigla } : {}),
+    planoIds: entradas.map((e) => e.id),
+  };
+  return {
+    kind: 'planejoeproc-bundle',
+    version: PLANO_BUNDLE_VERSION,
+    exportedAt: new Date().toISOString(),
+    origem,
+    plans: entradas.map((e) => loadPlano(e.id)),
+  };
+}
+
+export function baixarPacote(): void {
+  const nome = nomeEscolhido();
+  const meio = nome ? `${safeFileName(nome, 'unidade')}-` : '';
+  downloadJson(`planejoeproc-bundle-${meio}${hojeIso()}.json`, montarPacote());
+}
+
+export function baixarPlanosDaUnidade(id: string | null): void {
+  espiarUnidade(id, baixarPacote);
 }

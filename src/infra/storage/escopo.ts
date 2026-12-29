@@ -8,6 +8,7 @@
  *
  *   modo local        →  planejoeproc:plans:index
  *                        planejoeproc:plan:<id>
+ *   outra unidade     →  planejoeproc:uni:<id>:plans:index   (decisoes.md#D-56)
  *   lotação <wsId>    →  planejoeproc:lot:<wsId>:plans:index
  *                        planejoeproc:lot:<wsId>:plan:<id>
  *
@@ -20,7 +21,8 @@
  * ========================================================================== */
 
 export type Escopo =
-  | { tipo: 'local' }
+  /** Sem `unidadeId` é a unidade principal: os planos de antes do D-56. */
+  | { tipo: 'local'; unidadeId?: string }
   | { tipo: 'lotacao'; workspaceId: string };
 
 const PREFIXO_LOCAL = 'planejoeproc:';
@@ -43,7 +45,9 @@ export function setEscopo(escopo: Escopo | null): void {
 /** Prefixo de todas as chaves do escopo corrente, ou null se não há sessão. */
 export function prefixo(): string | null {
   if (escopoAtual === null) return null;
-  if (escopoAtual.tipo === 'local') return PREFIXO_LOCAL;
+  if (escopoAtual.tipo === 'local') {
+    return escopoAtual.unidadeId ? `${PREFIXO_LOCAL}uni:${escopoAtual.unidadeId}:` : PREFIXO_LOCAL;
+  }
   return `${PREFIXO_LOCAL}lot:${escopoAtual.workspaceId}:`;
 }
 
@@ -80,9 +84,25 @@ export function comEscopo<T>(escopo: Escopo | null, fn: () => T): T {
   }
 }
 
-/** `true` só no modo local — usado pela migração da chave legada single-plano. */
+/** `true` só na unidade principal — é dela a chave legada single-plano. */
 export function isEscopoLocal(): boolean {
-  return escopoAtual?.tipo === 'local';
+  return escopoAtual?.tipo === 'local' && !escopoAtual.unidadeId;
+}
+
+/** Id da unidade local aberta, ou `null` na principal, em lotação e sem sessão. */
+export function getUnidadeLocalId(): string | null {
+  return escopoAtual?.tipo === 'local' ? (escopoAtual.unidadeId ?? null) : null;
+}
+
+/**
+ * Chave de um catálogo, que é da unidade (decisoes.md#D-56). Na principal, e sem
+ * sessão, o resultado é a chave de antes, quando os catálogos eram do navegador.
+ * A lotação já lia a do navegador: ela fica de `reserva` até a primeira gravação.
+ */
+export function chaveCatalogo(sufixo: string): { chave: string; reserva: string | null } {
+  const global = `${PREFIXO_LOCAL}${sufixo}`;
+  const chave = `${prefixo() ?? PREFIXO_LOCAL}${sufixo}`;
+  return { chave, reserva: escopoAtual?.tipo === 'lotacao' ? global : null };
 }
 
 /** `workspaceId` da lotação corrente, ou null (modo local ou sem sessão). */

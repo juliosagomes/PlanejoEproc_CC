@@ -173,7 +173,10 @@ vale para os outros coletores, mais:
 - **Ação programada** — o que o Eproc executa depois de mover o processo
   (`selTipoAcaoProgramada`, 24 tipos). Opcional, e pode ser mais de uma, em ordem.
 - **Localizador de Erro** — para onde o processo vai se a ação programada falhar.
-- **Unidade** — vara, cartório, gabinete.
+- **Unidade** — vara, cartório, gabinete. No modo local, também o conjunto que a
+  guarda: planos, setores, painel, mapas e catálogos, trocado no cabeçalho. A
+  **principal** é o silo de sempre, sem id (decisoes.md#D-56). Chave nova por silo
+  entra em `SUFIXOS_DA_UNIDADE` (`infra/storage/unidadesLocais.ts`).
 - **Ações Preferenciais Vinculadas** — rótulo do bloco, no painel do
   localizador, que junta três origens com selo próprio: as que **já atuam** nele
   segundo o Eproc (informação, `decisoes.md#D-16`), as **planejadas** pelo usuário

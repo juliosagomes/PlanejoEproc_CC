@@ -1250,6 +1250,9 @@ body {
   /* ---------- Cabeçalho: nome do plano e progresso ----------
      O nome do plano é texto até o hover: é o título da tela, e só se revela
      botão quando o mouse chega nele. */
+  .seletor-unidade {
+    max-width: 220px;
+  }
   .seletor-plano {
     display: inline-flex;
     align-items: center;

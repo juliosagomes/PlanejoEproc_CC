@@ -1,6 +1,7 @@
 import { anotacoesVazias, type AnotacoesCatalogo } from '@/domain';
 import { getStorage, type StorageLike } from '@/infra/plataforma/storageLike';
 import { AnotacoesCatalogoSchema } from './schema';
+import { chaveCatalogo } from './escopo';
 import { BACKUP_KEY_PREFIX } from './storage';
 
 /**
@@ -11,13 +12,15 @@ import { BACKUP_KEY_PREFIX } from './storage';
  * inteiro, e a anotação precisa atravessar isso.
  */
 
+/** A chave da unidade principal; as outras têm a sua (decisoes.md#D-56). */
 export const ANOTACOES_KEY = 'planejoeproc:catalogo:anotacoes';
+const SUFIXO = 'catalogo:anotacoes';
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function moveToBackup(storage: StorageLike, raw: string): void {
+function moveToBackup(storage: StorageLike, key: string, raw: string): void {
   const backupKey = `${BACKUP_KEY_PREFIX}anotacoes:${todayIso()}`;
   try {
     storage.setItem(backupKey, raw);
@@ -25,7 +28,7 @@ function moveToBackup(storage: StorageLike, raw: string): void {
     console.warn('[storage] Não foi possível salvar backup das anotações em', backupKey);
   }
   try {
-    storage.removeItem(ANOTACOES_KEY);
+    storage.removeItem(key);
   } catch {
     // ignore
   }
@@ -41,7 +44,9 @@ export function loadAnotacoesCatalogo(): AnotacoesCatalogo {
   const storage = getStorage();
   if (!storage) return anotacoesVazias();
 
-  const raw = storage.getItem(ANOTACOES_KEY);
+  const { chave, reserva } = chaveCatalogo(SUFIXO);
+  const key = reserva !== null && storage.getItem(chave) === null ? reserva : chave;
+  const raw = storage.getItem(key);
   if (raw === null) return anotacoesVazias();
 
   let parsed: unknown;
@@ -49,7 +54,7 @@ export function loadAnotacoesCatalogo(): AnotacoesCatalogo {
     parsed = JSON.parse(raw);
   } catch (err) {
     console.warn('[storage] JSON das anotações corrompido; movendo para backup.', err);
-    moveToBackup(storage, raw);
+    moveToBackup(storage, key, raw);
     return anotacoesVazias();
   }
 
@@ -59,7 +64,7 @@ export function loadAnotacoesCatalogo(): AnotacoesCatalogo {
       '[storage] Shape das anotações irreconhecível; movendo para backup.',
       result.error.issues,
     );
-    moveToBackup(storage, raw);
+    moveToBackup(storage, key, raw);
     return anotacoesVazias();
   }
   return result.data;
@@ -70,7 +75,7 @@ export function saveAnotacoesCatalogo(anotacoes: AnotacoesCatalogo): void {
   const storage = getStorage();
   if (!storage) return;
   try {
-    storage.setItem(ANOTACOES_KEY, JSON.stringify(anotacoes));
+    storage.setItem(chaveCatalogo(SUFIXO).chave, JSON.stringify(anotacoes));
   } catch (err) {
     console.warn('[storage] Falha ao salvar anotações (quota?).', err);
   }
@@ -81,7 +86,9 @@ export function clearAnotacoesCatalogo(): void {
   const storage = getStorage();
   if (!storage) return;
   try {
-    storage.removeItem(ANOTACOES_KEY);
+    const { chave, reserva } = chaveCatalogo(SUFIXO);
+    storage.removeItem(chave);
+    if (reserva !== null) storage.removeItem(reserva);
   } catch (err) {
     console.warn('[storage] Falha ao limpar anotações.', err);
   }

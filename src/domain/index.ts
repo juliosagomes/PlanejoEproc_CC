@@ -16,5 +16,6 @@ export * from './catalogoOrgao';
 export * from './catalogoUnidade';
 export * from './anotacoesCatalogo';
 export * from './sessao';
+export * from './unidadesLocais';
 export * from './painel';
 export * from './mapas';
