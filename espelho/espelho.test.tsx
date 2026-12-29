@@ -39,8 +39,8 @@ describe('espelho', () => {
     expect(getActivePlanKey()).toBeTruthy();
     const plano = loadPlano();
     expect(plano.planoNome).toContain('Vara Cível');
-    expect(plano.nodes).toHaveLength(14);
-    expect(plano.edges).toHaveLength(10);
+    expect(plano.nodes).toHaveLength(15);
+    expect(plano.edges).toHaveLength(11);
     setEscopo(null);
   });
 
