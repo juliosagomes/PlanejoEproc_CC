@@ -1,4 +1,5 @@
-import type { Mudanca, Peca } from '@/domain';
+import type { Aceite, ItemComparado, Mudanca, Peca } from '@/domain';
+import { EscolhaDeVersao } from './EscolhaDeVersao';
 import {
   TIPO_LABEL,
   descreverPeca,
@@ -12,45 +13,82 @@ import {
 
 const TITULO_SENTIDO = { entra: 'não existe no plano', muda: 'alteração proposta', sai: 'proposta de retirar' } as const;
 
-export function DetalheMudanca({ m, mudancas, comEnvio }: { m: Mudanca; mudancas: Mudanca[]; comEnvio: boolean }) {
-  const nomes = m.depende.flatMap((c) => mudancas.find((x) => x.chave === c) ?? []).map((x) => `"${nomeDaMudanca(x)}"`);
+interface DetalheProps {
+  item: ItemComparado;
+  itens: readonly ItemComparado[];
+  /** Ids das propostas para nomes de pessoas. */
+  autores: (ids: readonly string[]) => string;
+  comEnvio: boolean;
+  /** Mais de uma proposta em comparação: vale dizer de quem é. */
+  comAutor: boolean;
+  aceite: Aceite | undefined;
+  onEscolher: (a: Aceite) => void;
+  /** A peça com o que está escolhido, se a escolha já está completa. */
+  resultado: Peca | null | undefined;
+}
+
+export function DetalheMudanca({ item, itens, autores, comEnvio, comAutor, aceite, onEscolher, resultado }: DetalheProps) {
+  const m = item.versoes[0]?.m;
+  if (!m) return null;
+  const varias = item.versoes.length > 1;
+  const nomes = item.depende.flatMap((c) => itens.find((x) => x.chave === c) ?? []).map((x) => `"${nomeDaMudanca(x)}"`);
   const peca = m.proposta ?? m.hoje;
   return (
     <div className="flex flex-col gap-4 text-[12.5px] max-w-[860px]">
       <div>
-        <h3 className="text-[15px] font-semibold m-0 break-words">{nomeDaMudanca(m)}</h3>
+        <h3 className="text-[15px] font-semibold m-0 break-words">{nomeDaMudanca(item)}</h3>
         <div className="text-texto-2 mt-0.5">
-          {TIPO_LABEL[m.tipo]}, {TITULO_SENTIDO[m.sentido]}
+          {TIPO_LABEL[item.tipo]}, {varias ? `${item.versoes.length} versões diferentes` : TITULO_SENTIDO[item.sentido]}
         </div>
+        {comAutor && !varias && <div className="mt-0.5">Proposta de {autores(item.versoes[0]?.propostas ?? [])}</div>}
       </div>
-      {m.divergente && (
-        <div className="rounded-lg px-3 py-2" style={{ background: 'var(--aviso-suave)', border: '1px solid var(--aviso-borda)' }}>
-          {avisoDivergencia(m)}
-          {m.leva && (
-            <ul className="m-0 mt-1 pl-4">
-              {m.leva.map((p) => (
-                <li key={p.chave}>
-                  {TIPO_LABEL[p.tipo]}: {nomeDaPeca(p)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      {item.versoes
+        .filter((v) => v.m.divergente)
+        .map((v) => (
+          <div
+            key={v.id}
+            className="rounded-lg px-3 py-2"
+            style={{ background: 'var(--aviso-suave)', border: '1px solid var(--aviso-borda)' }}
+          >
+            {varias && <strong className="font-semibold">{autores(v.propostas)}: </strong>}
+            {avisoDivergencia(v.m)}
+            {v.m.leva && (
+              <ul className="m-0 mt-1 pl-4">
+                {v.m.leva.map((p) => (
+                  <li key={p.chave}>
+                    {TIPO_LABEL[p.tipo]}: {nomeDaPeca(p)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      {varias ? (
+        <EscolhaDeVersao item={item} autores={autores} aceite={aceite} onEscolher={onEscolher} />
+      ) : (
+        m.campos.length > 0 &&
+        m.enviado &&
+        m.proposta && <Tabela m={m} enviado={m.enviado} proposta={m.proposta} comEnvio={comEnvio && m.divergente} />
       )}
-      {m.campos.length > 0 && m.enviado && m.proposta && (
-        <Tabela m={m} enviado={m.enviado} proposta={m.proposta} comEnvio={comEnvio && m.divergente} />
-      )}
-      {peca && (
-        <div>
-          <h4 className="text-[12.5px] font-semibold m-0 mb-1">{m.sentido === 'sai' ? 'Como está hoje' : 'Na proposta'}</h4>
-          <p className="m-0 leading-relaxed text-[13px]">{descreverPeca(peca)}</p>
-        </div>
-      )}
+      {varias
+        ? resultado !== undefined && (
+            <Frase titulo="Como fica">{resultado ? descreverPeca(resultado) : 'Sai do plano.'}</Frase>
+          )
+        : peca && <Frase titulo={m.sentido === 'sai' ? 'Como está hoje' : 'Na proposta'}>{descreverPeca(peca)}</Frase>}
       {nomes.length > 0 && (
         <p className="m-0 text-texto-2">
-          {m.sentido === 'sai' ? 'Sai junto com' : 'Precisa do localizador novo'} {nomes.join(', ')}.
+          {item.sentido === 'sai' ? 'Sai junto com' : 'Precisa do localizador novo'} {nomes.join(', ')}.
         </p>
       )}
+    </div>
+  );
+}
+
+function Frase({ titulo, children }: { titulo: string; children: string }) {
+  return (
+    <div>
+      <h4 className="text-[12.5px] font-semibold m-0 mb-1">{titulo}</h4>
+      <p className="m-0 leading-relaxed text-[13px]">{children}</p>
     </div>
   );
 }

@@ -47,6 +47,8 @@ export interface HeaderProps {
   onAbrirArquivo: () => void;
   onComparar: () => void;
   /** Só quando o plano aberto recebeu uma proposta (decisoes.md#D-59). */
+  /** Só quando o plano aberto tem comparação guardada. */
+  onContinuarComparacao?: (() => void) | undefined;
   onDesfazerAplicacao?: (() => void) | undefined;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
@@ -112,6 +114,8 @@ interface MenuPlanoProps {
   onNovo: () => void;
   onAbrirArquivo: () => void;
   onComparar: () => void;
+  /** Só quando o plano aberto tem comparação guardada. */
+  onContinuarComparacao?: (() => void) | undefined;
   onDesfazerAplicacao?: (() => void) | undefined;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
@@ -155,10 +159,18 @@ function MenuPlano(p: MenuPlanoProps) {
       )}
       <ItemMenu
         icone={<Icon.Copy />}
-        rotulo="Comparar com um arquivo…"
-        descricao="Mostra o que mudou numa cópia que voltou"
+        rotulo="Comparar com arquivos…"
+        descricao="Mostra o que mudou nas cópias que voltaram"
         onSelect={p.onComparar}
       />
+      {p.onContinuarComparacao && (
+        <ItemMenu
+          icone={<Icon.Copy />}
+          rotulo="Continuar a comparação"
+          descricao="Propostas e decisões guardadas deste plano"
+          onSelect={p.onContinuarComparacao}
+        />
+      )}
       {p.onDesfazerAplicacao && (
         <ItemMenu
           icone={<Icon.Undo />}
@@ -379,6 +391,7 @@ export function Header(props: HeaderProps) {
           onNovo={props.onNovo}
           onAbrirArquivo={props.onAbrirArquivo}
           onComparar={props.onComparar}
+          onContinuarComparacao={props.onContinuarComparacao}
           onDesfazerAplicacao={props.onDesfazerAplicacao}
           onSalvarCopiaAtivo={props.onSalvarCopiaAtivo}
           onSalvarTodos={props.onSalvarTodos}

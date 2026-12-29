@@ -91,11 +91,11 @@ function canonico(v: unknown): unknown {
   return v === null || v === false ? undefined : v;
 }
 
-const igual = (a: unknown, b: unknown) => JSON.stringify(canonico(a)) === JSON.stringify(canonico(b));
+export const mesmoValor = (a: unknown, b: unknown) => JSON.stringify(canonico(a)) === JSON.stringify(canonico(b));
 
 export function camposDiferentes(a: Peca, b: Peca): string[] {
   const nomes = new Set([...Object.keys(a.valores), ...Object.keys(b.valores)]);
-  return [...nomes].filter((c) => !igual(a.valores[c], b.valores[c]));
+  return [...nomes].filter((c) => !mesmoValor(a.valores[c], b.valores[c]));
 }
 
 /* ---------- peças ---------- */
@@ -223,17 +223,23 @@ function parearUnicos<T>(antes: T[], depois: T[], chave: (x: T) => string): [T, 
   });
 }
 
+/** Id de regra só é único dentro da seta. */
+export const idDaRegra = (arestaId: string, regraId: string) => `${arestaId}:${regraId}`;
+
 /**
  * Devolve a proposta com os ids da base onde a peça é a mesma, refeita:
- * localizador de nome igual, seta entre as mesmas pontas e regra de mesmo número
- * no Eproc.
+ * localizador de nome igual, seta entre as mesmas pontas, e regra de mesmo número
+ * no Eproc ou, sem número, de mesmo nome na mesma seta.
+ *
+ * `fixos` são ids da proposta que já têm dono e não podem ser trocados.
  */
-export function alinharProposta(base: Plano, proposta: Plano): Plano {
+export function alinharProposta(base: Plano, proposta: Plano, fixos: ReadonlySet<string> = new Set()): Plano {
   const semPar = <T extends { id: string }>(l: readonly T[], outros: readonly { id: string }[]) =>
     l.filter((x) => !outros.some((o) => o.id === x.id));
+  const livres = <T extends { id: string }>(l: T[]) => l.filter((x) => !fixos.has(x.id));
   const nome = (n: Localizador) => (ehAtalho(n) ? '' : n.data.nome.trim());
   const nos = new Map(
-    parearUnicos(semPar(base.nodes, proposta.nodes), semPar(proposta.nodes, base.nodes), nome).map(
+    parearUnicos(semPar(base.nodes, proposta.nodes), livres(semPar(proposta.nodes, base.nodes)), nome).map(
       ([a, d]) => [d.id, a.id],
     ),
   );
@@ -247,7 +253,7 @@ export function alinharProposta(base: Plano, proposta: Plano): Plano {
 
   const pontas = (e: Edge) => `${e.source}>${e.target}`;
   const setas = new Map(
-    parearUnicos(semPar(base.edges, edges), semPar(edges, base.edges), pontas).map(([a, d]) => [d.id, a]),
+    parearUnicos(semPar(base.edges, edges), livres(semPar(edges, base.edges)), pontas).map(([a, d]) => [d.id, a]),
   );
   return {
     ...proposta,
@@ -255,14 +261,17 @@ export function alinharProposta(base: Plano, proposta: Plano): Plano {
     edges: edges.map((e) => {
       const antes = setas.get(e.id) ?? base.edges.find((x) => x.id === e.id);
       if (!antes) return e;
-      const numero = (s: Subitem) => (s.eprocAtp === undefined ? '' : String(s.eprocAtp));
-      const regras = new Map(
-        parearUnicos(
-          semPar(antes.data.subitems, e.data.subitems),
-          semPar(e.data.subitems, antes.data.subitems),
-          numero,
-        ).map(([a, d]) => [d.id, a.id]),
-      );
+      const regras = new Map<string, string>();
+      const parear = (chave: (s: Subitem) => string) => {
+        const pareadas = new Set([...regras.keys(), ...regras.values()]);
+        const daBase = semPar(antes.data.subitems, e.data.subitems).filter((s) => !pareadas.has(s.id));
+        const daqui = semPar(e.data.subitems, antes.data.subitems).filter(
+          (s) => !pareadas.has(s.id) && !fixos.has(idDaRegra(e.id, s.id)),
+        );
+        for (const [a, d] of parearUnicos(daBase, daqui, chave)) regras.set(d.id, a.id);
+      };
+      parear((s) => (s.eprocAtp === undefined ? '' : String(s.eprocAtp)));
+      parear((s) => (s.nome.trim() ? `${s.categoria}:${s.nome.trim()}` : ''));
       const subitems = e.data.subitems.map((s) => ({ ...s, id: regras.get(s.id) ?? s.id }));
       return { ...e, id: antes.id, data: { ...e.data, subitems } };
     }),
@@ -312,7 +321,7 @@ function ligarDependencias(mudancas: Mudanca[]): Mudanca[] {
 }
 
 function foraDaLista(base: Plano, proposta: Plano): ForaDaLista[] {
-  const difere = (f: (p: Plano) => unknown) => !igual(f(base), f(proposta));
+  const difere = (f: (p: Plano) => unknown) => !mesmoValor(f(base), f(proposta));
   const out: ForaDaLista[] = [];
   if (difere((p) => p.planoNome)) out.push('nome do plano');
   if (difere((p) => (p.notas ?? []).map((n) => n.texto))) out.push('notas');
@@ -347,8 +356,8 @@ export function compararPlanos(lados: { enviado?: Plano | undefined; hoje: Plano
       continue;
     }
     const campos = camposDiferentes(enviado, p)
-      .filter((c) => !hoje || !igual(hoje.valores[c], p.valores[c]))
-      .map((campo) => ({ campo, divergente: !!hoje && !igual(hoje.valores[campo], enviado.valores[campo]) }));
+      .filter((c) => !hoje || !mesmoValor(hoje.valores[c], p.valores[c]))
+      .map((campo) => ({ campo, divergente: !!hoje && !mesmoValor(hoje.valores[campo], enviado.valores[campo]) }));
     if (campos.length === 0) continue;
     // Sem `hoje`, a peça foi retirada daqui depois do envio.
     mudancas.push({ ...lado, enviado, sentido: 'muda', campos, divergente: !hoje || campos.some((c) => c.divergente) });

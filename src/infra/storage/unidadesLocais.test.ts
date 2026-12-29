@@ -5,6 +5,7 @@ import {
   type CatalogoOrgao,
   type CatalogoUnidade,
   type Mapa,
+  comparacaoVazia,
 } from '@/domain';
 import {
   UNIDADES_KEY,
@@ -21,6 +22,8 @@ import {
   nomeDaUnidade,
   planoVazio,
   prefixo,
+  guardarAntesDeAplicar,
+  guardarComparacao,
   registrarEnvio,
   registrarUnidade,
   renomearUnidade,
@@ -67,6 +70,8 @@ function encher(id: string | null, sigla: string): void {
   espiarUnidade(id, () => {
     const { id: planoId } = criarPlano(`Plano ${sigla}`);
     registrarEnvio(planoId, planoVazio());
+    guardarAntesDeAplicar(planoId, planoVazio());
+    guardarComparacao(comparacaoVazia(planoId));
     saveCamera(planoId, { x: 1, y: 1, zoom: 1 });
     saveSetores({ version: SETORES_VERSION, itens: [] });
     savePainel({ version: 1, filas: [], grupos: [], foraDasFilas: [] } as unknown as Parameters<typeof savePainel>[0]);

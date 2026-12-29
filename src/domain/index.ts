@@ -20,5 +20,7 @@ export * from './unidadesLocais';
 export * from './comparacao';
 export * from './aplicarMudancas';
 export * from './retiradas';
+export * from './compararVarias';
+export * from './comparacaoGuardada';
 export * from './painel';
 export * from './mapas';

@@ -1,4 +1,4 @@
-import { aplicarMudancas, type Edge, type Mudanca, type Plano } from '@/domain';
+import { aplicarAceites, type Aceite, type Edge, type ItemComparado, type Mudanca, type Plano, type VariasComparadas } from '@/domain';
 
 /* O que o quadro da comparação desenha (decisoes.md#D-58). */
 
@@ -13,14 +13,19 @@ export function lugarDaMudanca(m: Mudanca): Lugar {
   return p?.aresta !== undefined ? { em: 'seta', id: p.aresta } : { em: 'no', id: p?.nos[0] ?? '' };
 }
 
-export type Lados = { enviado?: Plano | undefined; hoje: Plano; proposta: Plano };
+type Comparadas = Pick<VariasComparadas, 'itens' | 'propostas'>;
+
+/** Com várias versões, desenha-se uma; qual delas entra, a pessoa decide no painel. */
+const versaoDesenhada = (item: ItemComparado): Aceite => ({
+  versao: (item.versoes.find((v) => v.m.sentido === item.sentido) ?? item.versoes[0])?.id ?? '',
+});
+
+const aplicarTudo = (hoje: Plano, c: Comparadas, itens: readonly ItemComparado[]): Plano =>
+  aplicarAceites(hoje, c, new Map(itens.map((i) => [i.chave, versaoDesenhada(i)])));
 
 /** Hoje mais o que entra: o que muda e o que sai continua desenhado, com a etiqueta. */
-export function planoMarcado(lados: Lados, mudancas: readonly Mudanca[]): Plano {
-  return aplicarMudancas(
-    lados,
-    mudancas.filter((m) => m.sentido === 'entra' || !m.hoje),
-  );
+export function planoMarcado(hoje: Plano, c: Comparadas): Plano {
+  return aplicarTudo(hoje, c, c.itens.filter((m) => m.sentido === 'entra' || !m.hoje));
 }
 
 export type Traco = 'entra' | 'muda' | 'sai';
@@ -29,11 +34,11 @@ export type Traco = 'entra' | 'muda' | 'sai';
  * O traço é da peça inteira, e não da etiqueta: uma regra nova numa seta que já
  * existe não faz a seta parecer nova.
  */
-export function tracosDoQuadro(lados: Lados, mudancas: readonly Mudanca[], marcado: Plano): Map<string, Traco> {
-  const daqui = new Set([...lados.hoje.nodes, ...lados.hoje.edges].map((x) => x.id));
-  const final = aplicarMudancas(lados, mudancas);
+export function tracosDoQuadro(hoje: Plano, c: Comparadas, marcado: Plano): Map<string, Traco> {
+  const daqui = new Set([...hoje.nodes, ...hoje.edges].map((x) => x.id));
+  const final = aplicarTudo(hoje, c, c.itens);
   const ficam = new Set([...final.nodes, ...final.edges].map((x) => x.id));
-  const mexidos = new Set(mudancas.map((m) => lugarDaMudanca(m).id));
+  const mexidos = new Set(c.itens.map((m) => lugarDaMudanca(m).id));
   const out = new Map<string, Traco>();
   for (const { id } of [...marcado.nodes, ...marcado.edges]) {
     if (!daqui.has(id)) out.set(id, 'entra');

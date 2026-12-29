@@ -655,6 +655,41 @@ export const EnviosSchema = z.object({
   itens: z.array(z.object({ id: z.string(), planoId: z.string(), em: z.string(), plano: PlanoSchema })),
 });
 
+const DecisaoGuardadaSchema = z.object({
+  decisao: z.enum(['aceita', 'recusada', 'discutir']),
+  aceite: z.union([z.object({ versao: z.string() }), z.object({ campos: z.record(z.string()) })]).optional(),
+  assinatura: z.string(),
+});
+
+/** Comparações em andamento (decisoes.md#D-61). */
+export const ComparacoesSchema = z.object({
+  version: z.literal(1),
+  itens: z.array(
+    z.object({
+      planoId: z.string(),
+      propostas: z.array(z.object({
+          id: z.string(),
+          autor: z.string(),
+          plano: PlanoSchema,
+          enviado: z.object({ em: z.string(), plano: PlanoSchema }).optional(),
+        })),
+      base: z.string(),
+      decisoes: z.record(DecisaoGuardadaSchema),
+      comentarios: z.record(z.string()),
+      aplicadas: z.array(
+        z.object({
+          em: z.string(),
+          chave: z.string(),
+          nome: z.string(),
+          tipo: z.enum(['localizador', 'transicao', 'atp', 'preferencia', 'recurso']),
+          sentidos: z.record(z.enum(['entra', 'muda', 'sai'])),
+          destinos: z.record(z.enum(['aceita', 'parte', 'outra'])),
+        }),
+      ),
+    }),
+  ),
+});
+
 /** Unidades do modo local (decisoes.md#D-56). */
 export const RegistroUnidadesSchema = z.object({
   version: z.literal(UNIDADES_LOCAIS_VERSION),

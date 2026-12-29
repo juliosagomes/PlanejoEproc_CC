@@ -2787,6 +2787,64 @@ menu Plano, volta o plano ao que era antes.
 
 ---
 
+## D-60 · Várias propostas para o mesmo plano
+
+**Decisão.** "Comparar com arquivos…" aceita vários de uma vez. As mudanças se
+juntam por peça: propostas iguais viram uma versão só, e as diferentes pedem
+escolha. Numa regra que todos alteram, escolhe-se campo a campo (como está hoje, a
+de cada pessoa ou "Juntar todas"); quando uma muda e outra retira, a versão inteira.
+
+**Por que.**
+
+- **Cada proposta contra a cópia de que partiu.** Comparar uma com a outra
+  mostraria como divergência o que só mudou entre os dois envios.
+- **Peça nova de mesmo nome é a mesma peça** (`domain/compararVarias.ts`). Duas
+  pessoas que criam "Verificar Paralisados" criaram ids diferentes, e aceitar as
+  duas poria dois localizadores iguais no plano. O que já existia nunca é
+  reconhecido pelo nome.
+- **"Juntar todas" só quando ninguém tirou nada.** Somar listas em que alguém
+  retirou um item o traria de volta sem avisar; nesse caso a opção não aparece.
+- **Nada vem escolhido**, e em lote o que tem mais de uma versão não é aceito.
+- **O que se contradiz não convive.** Aceitar a retirada de um localizador devolve
+  a "sem decisão" a regra de outra pessoa que o usa.
+- O nome de quem propôs sai do nome do arquivo e pode ser corrigido na tela.
+
+**O que precisaria mudar para evoluir.**
+
+- Localizador e transição com versões diferentes de entrada só se escolhem
+  inteiros.
+- Não há como escrever ali um valor que ninguém propôs; ajusta-se no plano depois.
+
+---
+
+## D-61 · A comparação fica guardada, e cada pessoa recebe resposta
+
+**Decisão.** Propostas, decisões e comentários ficam guardados por plano até
+"Encerrar comparação". Depois de aplicar, a janela segue aberta na "Devolutiva": um
+texto por pessoa, para copiar.
+
+**Por que.**
+
+- **Decidir propostas de cinco pessoas não cabe numa sentada**, e as propostas não
+  chegam no mesmo dia. Um arquivo novo se junta à comparação em andamento.
+- **A decisão leva a assinatura do que foi visto** (versões e campos). Se chega uma
+  versão diferente, ou o plano muda naquele ponto, a pessoa decide de novo. Outra
+  proposta igual a uma existente não derruba a decisão.
+- **A proposta guarda a cópia de que partiu.** O app mantém só as três últimas
+  cópias salvas (D-57), e a base sumiria no meio da comparação.
+- **O que foi aplicado sai da lista e fica em `aplicadas`**, com o destino da
+  proposta de cada um. Sem isso, a versão preterida voltaria como mudança nova.
+  Desfazer a aplicação (D-59) devolve os itens, com as decisões.
+- Texto, e não arquivo: vai por e-mail ou Teams, e quem recebe não precisa do app.
+
+**O que precisaria mudar para evoluir.**
+
+- A comparação guardada não vai na cópia do plano: fica neste navegador.
+- Duas abas na mesma comparação: vale a que guardar por último.
+- O comentário é um por mudança, igual para todos que a propuseram.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.

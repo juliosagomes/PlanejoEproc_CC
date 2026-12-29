@@ -2030,6 +2030,13 @@ body {
 .etiqueta-mudanca b { font-size: 13px; }
 .etiqueta-nome { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .etiqueta-decisao { padding: 0 5px; border-radius: 4px; background: var(--superficie-2); color: var(--texto); }
+.opcao-versao { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 7px; cursor: pointer; }
+.opcao-versao:hover { background: var(--superficie-2); }
+.opcao-versao:has(input:checked) { border-color: var(--destaque); background: var(--destaque-suave); }
+.opcao-versao input { margin-top: 3px; flex: none; }
+.opcao-versao ins, .opcao-versao del { display: block; text-decoration: none; overflow-wrap: anywhere; }
+.opcao-versao ins { color: var(--ok-texto); font-weight: 600; }
+.opcao-versao del { color: var(--perigo); text-decoration: line-through; }
 .rotulo-seta { position: absolute; pointer-events: all; }
 .painel-mudanca { width: 400px; flex: none; }
 /* Estreito, cada campo vira um bloco: três colunas em 400px quebrariam palavra a palavra. */

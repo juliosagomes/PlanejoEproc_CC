@@ -123,4 +123,5 @@ export {
   SetoresUnidadeSchema,
   type PlanoBundle,
 } from './schema';
+export { esquecerComparacao, guardarComparacao, lerComparacao, reabrirAplicadas } from './comparacoes';
 export { antesDeAplicar, esquecerAplicacao, guardarAntesDeAplicar, listEnvios, registrarEnvio } from './envios';

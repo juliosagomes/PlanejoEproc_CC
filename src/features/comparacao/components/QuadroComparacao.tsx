@@ -17,12 +17,12 @@ import {
   type NodeChange,
   type NodeProps,
 } from 'reactflow';
-import { KIND_LABELS, nomeEfetivo, type EdgeData, type GrupoLocalizadores, type LocalizadorData, type Mudanca, type Plano } from '@/domain';
+import { KIND_LABELS, nomeEfetivo, type EdgeData, type GrupoLocalizadores, type ItemComparado, type LocalizadorData, type Plano } from '@/domain';
 import { EntradaNode } from '@/features/canvas/components/EntradaNode';
 import { NotaNode } from '@/features/canvas/components/NotaNode';
 import { OFFSET_SMOOTHSTEP, centroDaDobra } from '@/features/canvas/dobra';
 import { cn } from '@/utils/cn';
-import { DECISAO_LABEL, type Decisoes } from '../decisoes';
+import { DECISAO_LABEL, pedeEscolha, type Decisoes } from '../decisoes';
 import { centroDoLugar, lugarDaMudanca, type Traco } from '../quadro';
 import { SENTIDO, nomeDaMudanca } from '../textos';
 
@@ -43,7 +43,7 @@ export interface AcoesDoQuadro {
 }
 
 interface Marcas {
-  mudancas: Mudanca[];
+  mudancas: ItemComparado[];
   traco?: Traco | undefined;
   /** Sem mudança, num quadro que marca: recua para o fundo. */
   apagado: boolean;
@@ -57,7 +57,7 @@ const Contexto = createContext<AcoesDoQuadro | null>(null);
 /** Etiquetas empilhadas numa seta antes de resumir em "mais N". */
 const LIMITE_ETIQUETAS = 4;
 
-function Etiquetas({ mudancas }: { mudancas: Mudanca[] }) {
+function Etiquetas({ mudancas }: { mudancas: ItemComparado[] }) {
   const ctx = useContext(Contexto);
   if (!ctx || mudancas.length === 0) return null;
   const visiveis = mudancas.slice(0, LIMITE_ETIQUETAS);
@@ -65,7 +65,7 @@ function Etiquetas({ mudancas }: { mudancas: Mudanca[] }) {
   return (
     <div className="etiquetas-mudanca nodrag nopan">
       {visiveis.map((m) => {
-        const decisao = ctx.decisoes.get(m.chave);
+        const decisao = ctx.decisoes.get(m.chave)?.decisao;
         const { sinal, nome } = SENTIDO[m.sentido];
         const titulo = nomeDaMudanca(m);
         return (
@@ -91,7 +91,10 @@ function Etiquetas({ mudancas }: { mudancas: Mudanca[] }) {
             >
               <b aria-hidden>{sinal}</b>
               <span className="etiqueta-nome">{m.tipo === 'localizador' ? nome : titulo}</span>
-              {m.divergente && !decisao && <span title="Você também mexeu">⚠</span>}
+              {m.versoes.length > 1 && <span className="etiqueta-decisao">{m.versoes.length} versões</span>}
+              {pedeEscolha(m) && !decisao && (
+                <span title={m.divergente ? 'Você também mexeu' : 'As propostas divergem'}>⚠</span>
+              )}
               {decisao && <span className="etiqueta-decisao">{DECISAO_LABEL[decisao]}</span>}
             </button>
           </div>
@@ -218,7 +221,7 @@ const edgeTypes = { marcada: SetaMarcada };
 interface QuadroComparacaoProps extends AcoesDoQuadro {
   plano: Plano;
   /** Vazio nas visões sem marcação. */
-  mudancas: readonly Mudanca[];
+  mudancas: readonly ItemComparado[];
   tracos: ReadonlyMap<string, Traco>;
   /** Levar a câmera até uma mudança. `n` distingue dois pedidos para a mesma. */
   foco: { chave: string; n: number } | null;
@@ -244,7 +247,7 @@ function Quadro({ plano, mudancas, tracos, foco, ...acoes }: QuadroComparacaoPro
   };
 
   const porLugar = useMemo(() => {
-    const m = new Map<string, Mudanca[]>();
+    const m = new Map<string, ItemComparado[]>();
     for (const x of mudancas) {
       const { id } = lugarDaMudanca(x);
       m.set(id, [...(m.get(id) ?? []), x]);

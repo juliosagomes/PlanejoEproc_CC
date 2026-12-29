@@ -180,7 +180,9 @@ vale para os outros coletores, mais:
 - **Proposta** — cópia de um plano que voltou alterada por outra pessoa. Compara-se com
   a **cópia enviada** e com o plano de hoje (decisoes.md#D-57). Campo novo em
   localizador ou recurso precisa entrar em `pecasDoPlano` (`domain/comparacao.ts`)
-  e, se não for cópia simples, em `aplicarMudancas` (D-58).
+  e, se não for cópia simples, em `aplicarMudancas` (D-58). Várias
+  propostas se juntam por peça em **versões** (D-60), e a comparação fica guardada por
+  plano até ser encerrada (D-61).
 - **Ações Preferenciais Vinculadas** — rótulo do bloco, no painel do
   localizador, que junta três origens com selo próprio: as que **já atuam** nele
   segundo o Eproc (informação, `decisoes.md#D-16`), as **planejadas** pelo usuário
