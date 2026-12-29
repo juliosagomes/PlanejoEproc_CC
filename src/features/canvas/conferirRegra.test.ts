@@ -46,7 +46,7 @@ describe('conferirRegra (D-46)', () => {
     expect(c.pontas).toEqual(['No Eproc o destino é Vista Laudo ➡️ MP ⏳ E 🟢Sistema AJ.']);
   });
 
-  it('ponta em outro localizador de nome parecido é divergência (D-50)', () => {
+  it('ponta em outro localizador de nome parecido é divergência (D-55)', () => {
     const mesmo = reguaDeNomes(['🔔 TRIAGEM 🔔', 'TRIAGEM']);
     const regra = { ...r182, destinos: ['🔔 TRIAGEM 🔔', 'TRIAGEM'] };
     const r = regraDoEproc(regra, undefined, { ...pontas, destino: 'TRIAGEM' }, mesmo);

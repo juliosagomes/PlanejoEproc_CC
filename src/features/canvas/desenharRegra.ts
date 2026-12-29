@@ -80,7 +80,7 @@ export interface ContextoDesenho {
   descarte: readonly string[];
   /** Nomes de localizadores de sistema no catálogo da unidade (D-23). */
   sistema: readonly string[];
-  /** A régua de "mesmo localizador" da unidade (D-50). Sem ela, vale a folgada. */
+  /** A régua de "mesmo localizador" da unidade (D-55). Sem ela, vale a folgada. */
   mesmo?: MesmoLocalizador;
   gerarId: (prefixo: string) => string;
 }

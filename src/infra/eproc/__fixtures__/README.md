@@ -57,6 +57,28 @@ armadilha que o parser precisa sobreviver (ver abaixo).
 5. **`Localizador Sistema` é `"Sim"` / `"Não"`** — mesmo vocabulário do XLS, então
    o filtro do D-7 continua valendo sem tradução.
 
+## Cadastro de localizador (06/12/2026, decisoes.md#D-49)
+
+Levantadas no mesmo eproc1g, perfil *ULA 2ª V.FAM.SUC / Gerente*, **sem salvar nada**
+para a fixture (o cadastro de teste veio depois, com autorização):
+
+- `localizadorOrgaoNovo.html` — o `<form id="frmLocalizadorOrgaoCadastro">`
+  recortado: os controles reais, na ordem, com os atributos que importam.
+- `localizadorOrgaoListarControles.html` — o que cerca a tabela da listagem: o
+  seletor de unidade, o perfil, o formulário de filtro e o botão "Novo".
+
+**Exceção à regra de tirar `href`/`action`/`onclick`:** aqui eles **ficam**, com o
+`hash` trocado por `0000` e os ids pré-gerados por zeros, porque é justamente a
+**forma** deles que o coletor escritor precisa (o "Novo" é um `<button>` com
+`onclick="location.href='…'"`, e o `action` do formulário carrega o hash). Os
+comentários no topo de cada arquivo listam os fatos medidos que ele trava.
+**Anonimizado:** hash, ids de 30 dígitos, id do órgão, login (`x0000000`), nome do
+usuário (`FULANO DE TAL`) e a data.
+
+As fixtures são **reconstruídas** a partir da estrutura medida (campos, ids,
+`maxlength`, valores), e não o HTML bruto da página: a moldura do Eproc (menus,
+scripts) ficou de fora.
+
 ## Regras de ATP (21/10/2026, decisoes.md#D-46)
 
 Capturadas no mesmo eproc1g, perfil *ULA 2ª V.FAM.SUC / Gerente*, só leitura,

@@ -44,3 +44,6 @@ coverage
 .claude/settings.local.json
 dist-espelho
 espelho/saida
+
+# Tomadas brutas do gravador da narração (tutorial/gravador)
+tutorial/audio-bruto/

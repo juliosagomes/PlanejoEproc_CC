@@ -11,7 +11,7 @@ const PREFIXO_EXATO = 'Localizador|=';
  * sem emoji nem pontuação, e o que se escrevia em "TRIAGEM" aparecia também em
  * "🔔 TRIAGEM 🔔", que é outro localizador. Casar `📝 Minutar` com `Minutar`
  * continua valendo, mas na busca (`buscarAnotacao`), que sabe quais nomes a
- * unidade tem (decisoes.md#D-50).
+ * unidade tem (decisoes.md#D-55).
  *
  * Para os outros três, `semDecoracao` seria agressiva demais — nomes de modelo
  * e texto padrão se distinguem por pontuação e acento com frequência ("Despacho

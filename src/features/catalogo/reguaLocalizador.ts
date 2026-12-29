@@ -12,7 +12,7 @@ function citadosNasRegras(catalogo: CatalogoUnidade): string[] {
   return (catalogo.regrasAtp ?? []).flatMap((r) => [...r.origens, ...r.destinos, ...(r.filtroContem ?? [])]);
 }
 
-/** A régua de "mesmo localizador" da unidade (decisoes.md#D-50). */
+/** A régua de "mesmo localizador" da unidade (decisoes.md#D-55). */
 export function reguaDaUnidade(catalogo: CatalogoUnidade | null): MesmoLocalizador {
   if (!catalogo) return semCatalogo;
   let regua = reguas.get(catalogo);

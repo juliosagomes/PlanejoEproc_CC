@@ -2,7 +2,7 @@
 
 Ferramenta web de **planejamento de fluxos do Eproc** (sistema de tramitação processual eletrônica usado por TJMG e similares). Permite desenhar localizadores como nós, conectá-los com transições (ATP, Preferência, Manual) e gerar um checklist do que precisa ser configurado no Eproc real.
 
-> **Estágio:** beta. `SCHEMA_VERSION = 1`. Sem retrocompatibilidade ainda — migrações virão quando v2 sair.
+> **Estágio:** beta. `SCHEMA_VERSION = 4`. As migrações (v1→v2→v3→v4) moram em `src/infra/storage/migracoes.ts`.
 
 ---
 
@@ -69,7 +69,10 @@ Comandos:
 | --------------------- | ------------------------------------------------------------- |
 | `npm run dev:ext`     | **Watch.** Recompila `dist-ext/` a cada save.                 |
 | `npm run dev`         | Servidor de dev com HMR, editor como página comum.            |
-| `npm run build`       | Build completo de `dist-ext/` (com typecheck).                |
+| `npm run build`       | Build completo de `dist-ext/` (com typecheck). É o da loja.   |
+| `npm run build:escrita` | O mesmo, **com "criar na unidade"** ligado (ver abaixo).    |
+| `npm run dev:ext:escrita` | Watch do build com escrita.                               |
+| `npm run verificar:loja` | Confere que o build da loja não leva o código que grava.   |
 | `npm run preview`     | Serve `dist-ext/` por HTTP para inspeção (sem `chrome.*`).    |
 | `npm run icons`       | Regera os PNGs da extensão (versionados; raramente muda).     |
 | `npm test`            | Roda toda a suíte (Vitest, jsdom).                            |
@@ -268,14 +271,29 @@ aba do Eproc aberta, ele avisa; ele nunca navega por conta própria.
 
 **O que esperar**
 
-É **só leitura**: nada é criado, alterado ou apagado no Eproc. A coleta leva
-alguns segundos, porque as telas de modelos e textos padrão precisam ser
-paginadas uma a uma.
+A sincronização é **só leitura**: nada é criado, alterado ou apagado no Eproc. A
+coleta leva alguns segundos, porque as telas de modelos e textos padrão precisam
+ser paginadas uma a uma.
 
 O resultado aparece com a contagem por tipo. Se alguma fonte vier vazia ou
 incompleta, o modal diz **por quê** — perfil sem acesso àquela tela, sessão
 expirada, ou paginação que não avançou. Resultado parcial é sucesso: uma tela que
 seu perfil não alcança não derruba o resto.
+
+**Criar localizadores na unidade (só no build com escrita)**
+
+O build da loja (`npm run build`) **só lê**. Quem quiser que o app também crie os
+localizadores do plano na unidade compila com `npm run build:escrita`
+(`decisoes.md#D-49`) e carrega `dist-ext/` sem compactação. Aparece o item
+*Unidade → Criar localizadores na unidade* (e o botão *Criar na unidade…* do
+checklist), só no **eproc1g do TJMG**, onde a tela de cadastro foi levantada.
+
+Antes de gravar, o app **confere a unidade na aba** e mostra a prévia: o que vai
+criar, o que já existe e o que está bloqueado, com o motivo. Só o clique em *Criar N
+localizadores no Eproc* envia. No fim vem o relatório por item (*criado*, *já
+existia*, *não criado* ou *não confirmado*), e o app relê a lista da unidade para
+conferir. **Não há desfazer pelo app**: um localizador criado por engano se tira com
+*Desativar* na própria tela do Eproc.
 
 Cada unidade tem seu próprio catálogo, identificado por *servidor + login +
 sigla da unidade*. Trocar de unidade no Eproc e sincronizar de novo **não**
@@ -311,7 +329,7 @@ mostram a união dos dois; em nome repetido, o que veio da unidade prevalece.
 - O atalho `Delete` remove a seleção (nó ou aresta) — exceto quando o foco está em `INPUT`/`TEXTAREA`/`contenteditable`.
 - O segmento central de cada seta é arrastável: puxe o cotovelo para onde a linha deve dobrar. O ajuste é salvo no plano e acompanha os localizadores quando você os move. Para voltar ao automático, dê dois cliques na alça ou use "Restaurar dobra automática" no painel da aresta (`decisoes.md#D-21`).
 - `beforeunload` faz flush do save pendente.
-- Quando o `SCHEMA_VERSION` virar 2, a migração será escrita em `src/infra/storage/` com **teste de regressão** (importa arquivo da v1, confere que não perde dado).
+- Toda `SCHEMA_VERSION` nova vem com migração em `src/infra/storage/migracoes.ts` e **teste de regressão** (importa arquivo da versão anterior, confere que não perde dado).
 
 ---
 

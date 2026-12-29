@@ -100,7 +100,7 @@ describe('planejarDesenho (D-47)', () => {
   });
 });
 
-describe('nomes que só diferem no emoji (D-50)', () => {
+describe('nomes que só diferem no emoji (D-55)', () => {
   const gemeos = ['🔔 TRIAGEM 🔔', 'TRIAGEM'];
   const comTriagem = (): QuadroDesenho => ({
     nodes: [

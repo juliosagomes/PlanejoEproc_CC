@@ -38,6 +38,13 @@ const regra = (nome, numero, criado, trigger, extra = {}) => ({
   ...(numero ? { eprocAtp: numero } : {}),
   atp: { implantar: true, comportamentoOrigem: '0', trigger, ...extra },
 });
+const modelo = (nome, criado) => ({ id: `si-${++seq}`, categoria: 'Modelo', nome, ja_criado: criado });
+/* Filtro "Prazo": o "Decorrido prazo" também sai quando vence o prazo de
+ * outra parte; a regra só deve agir no prazo que o evento fechou, do réu. */
+const PRAZO_FECHADO_POLO_PASSIVO = { selPrazoMultiplo: { selPrazoMultiplo: ['15'] } };
+/* Nas provas as duas partes são intimadas: a regra espera não haver prazo
+ * aberto em nenhum dos polos (conector "E" entre as opções). */
+const SEM_PRAZO_ABERTO_DOS_DOIS_POLOS = { selPrazoMultiplo: { selPrazoMultiplo: ['10', '9'] } };
 const pref = (nome, tipo, criado, acao) => ({
   id: `si-${++seq}`,
   categoria: 'Preferência',
@@ -45,8 +52,16 @@ const pref = (nome, tipo, criado, acao) => ({
   ja_criado: criado,
   pref: { implantar: true, tipo, ...(acao ? { acao } : {}) },
 });
-const seta = (id, source, target, kind, resumo, subitems = []) =>
-  arestas.push({ id, source, target, data: { kind, resumo, observacao: '', subitems } });
+const seta = (id, source, target, kind, resumo, subitems = [], dobra) =>
+  arestas.push({
+    id,
+    source,
+    target,
+    data: { kind, resumo, observacao: '', subitems, ...(dobra ? { dobra } : {}) },
+  });
+// Atalho (D-30): representa outro localizador do mesmo plano, sem nome próprio.
+const atalho = (id, para, x, y) =>
+  nos.push({ id, position: { x, y }, data: { nome: '', ja_criado: false, flags: [], atalhoPara: para } });
 
 /* ---- Faixa 1: citação e contestação ---- */
 no('a1', '[CIT] Ag. Cumprimento do Mandado', 40, 92, 'setor-prazos');
@@ -66,7 +81,9 @@ seta('e-b1b2', 'b1', 'b2', 'atp', 'Contestação juntada', [
   regra('Contestação juntada', 21, true, { tipo: 'P', peticaoTipoIds: [PET.contestacao] }),
 ]);
 seta('e-b1b3', 'b1', 'b3', 'atp', 'Prazo decorrido', [
-  regra('Prazo de contestação decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }),
+  regra('Prazo de contestação decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }, {
+    filtros: PRAZO_FECHADO_POLO_PASSIVO,
+  }),
 ]);
 
 /* ---- Faixa 2: réplica e gabinete ---- */
@@ -75,6 +92,7 @@ no('c2', 'Ag. Réplica', 400, 362, 'setor-prazos');
 no('c3', 'Analisar Réplica', 720, 362, 'setor-secretaria');
 seta('e-c1c2', 'c1', 'c2', 'pref', 'Intimar para réplica', [
   pref('Intimar para réplica', 'Intimação', true),
+  modelo('Intimação para réplica', true),
 ]);
 seta('e-c2c3', 'c2', 'c3', 'atp', 'Réplica juntada', [
   regra('Réplica juntada', 34, true, { tipo: 'P', peticaoTipoIds: [PET.replica] }),
@@ -95,8 +113,14 @@ seta('e-e1e2', 'e1', 'e2', 'atp', 'Petição juntada', [
   regra('Especificação de provas juntada', 41, true, { tipo: 'P', peticaoTipoIds: [PET.peticao] }),
 ]);
 seta('e-e1e3', 'e1', 'e3', 'atp', 'Prazo decorrido', [
-  regra('Prazo de provas decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }),
+  regra('Prazo de provas decorrido', undefined, false, { tipo: 'E', eventoIds: [EV.decorrido] }, {
+    filtros: SEM_PRAZO_ABERTO_DOS_DOIS_POLOS,
+  }),
 ]);
+
+/* ---- Volta do gabinete para as provas, por atalho ---- */
+atalho('atalho-e1', 'e1', 1180, 620);
+seta('e-d1-atalho-e1', 'd1', 'atalho-e1', 'manual', 'Saneamento: especificar provas', [], { desvioY: 38 });
 
 const grupo = (id, rotulo, cor, x, y, largura, altura, membros) => ({
   id,
@@ -116,8 +140,8 @@ const plano = {
   nodes: nos,
   edges: arestas,
   grupos: [
-    grupo('g1', 'Citação', 1, 0, 0, 680, 230, ['a1', 'a2', 'a3']),
-    grupo('g2', 'Contestação', 3, 760, 0, 680, 230, ['b1', 'b2', 'b3']),
+    grupo('g1', 'Citação', 1, 0, 0, 672, 260, ['a1', 'a2', 'a3']),
+    grupo('g2', 'Contestação', 3, 760, 0, 665, 247, ['b1', 'b2', 'b3']),
     grupo('g3', 'Réplica', 5, 0, 290, 900, 170, ['c1', 'c2', 'c3']),
     grupo('g4', 'Gabinete', 6, 1120, 290, 320, 200, ['d1', 'd2']),
     grupo('g5', 'Provas', 2, 0, 550, 680, 230, ['e1', 'e2', 'e3']),

@@ -26,7 +26,7 @@ beforeEach(() => {
   useUnidadeStore.setState({ catalogo: null });
 });
 
-describe('anotação de localizador (D-50)', () => {
+describe('anotação de localizador (D-55)', () => {
   it('não passa para outro localizador que só difere no emoji', () => {
     unidade('🔔 TRIAGEM 🔔', 'TRIAGEM');
     definir('🔔 TRIAGEM 🔔', 'réu preso');

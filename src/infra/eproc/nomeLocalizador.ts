@@ -45,7 +45,7 @@ const SEP = ' - ';
  * vinda de duas páginas. `semDecoracao` não serve para isso: a unidade tem
  * localizadores diferentes, com ids diferentes, que só se distinguem por emoji
  * ou pontuação ("🚨 URGENTE 🚨" e "URGENTE"; "SISBAJUD - NEGATIVO" e
- * "SISBAJUD-NEGATIVO"), e um deles era descartado (decisoes.md#D-49).
+ * "SISBAJUD-NEGATIVO"), e um deles era descartado (decisoes.md#D-54).
  */
 export function chaveExata(texto: string): string {
   return texto.normalize('NFC').replace(/\s+/gu, ' ').trim();
@@ -78,7 +78,7 @@ export type MesmoLocalizador = (a: string, b: string) => boolean;
 
 /**
  * "Estes dois nomes são o mesmo localizador?", sabendo quais existem na unidade
- * (decisoes.md#D-50).
+ * (decisoes.md#D-55).
  *
  * `chaveNome` sozinha responde sim para "🔔 TRIAGEM 🔔" e "TRIAGEM", que na
  * unidade são dois. Exigir o texto exato também erra: quem planeja escreve

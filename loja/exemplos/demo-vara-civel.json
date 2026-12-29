@@ -232,6 +232,19 @@
           "setor-secretaria"
         ]
       }
+    },
+    {
+      "id": "atalho-e1",
+      "position": {
+        "x": 1180,
+        "y": 620
+      },
+      "data": {
+        "nome": "",
+        "ja_criado": false,
+        "flags": [],
+        "atalhoPara": "e1"
+      }
     }
   ],
   "edges": [
@@ -344,6 +357,13 @@
                 "eventoIds": [
                   "40400449"
                 ]
+              },
+              "filtros": {
+                "selPrazoMultiplo": {
+                  "selPrazoMultiplo": [
+                    "15"
+                  ]
+                }
               }
             }
           }
@@ -368,6 +388,12 @@
               "implantar": true,
               "tipo": "Intimação"
             }
+          },
+          {
+            "id": "si-6",
+            "categoria": "Modelo",
+            "nome": "Intimação para réplica",
+            "ja_criado": true
           }
         ]
       }
@@ -382,7 +408,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-6",
+            "id": "si-7",
             "categoria": "Regra de ATP",
             "nome": "Réplica juntada",
             "ja_criado": true,
@@ -411,7 +437,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-7",
+            "id": "si-8",
             "categoria": "Preferência",
             "nome": "Conclusos para decisão",
             "ja_criado": true,
@@ -444,7 +470,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-8",
+            "id": "si-9",
             "categoria": "Regra de ATP",
             "nome": "Especificação de provas juntada",
             "ja_criado": true,
@@ -473,7 +499,7 @@
         "observacao": "",
         "subitems": [
           {
-            "id": "si-9",
+            "id": "si-10",
             "categoria": "Regra de ATP",
             "nome": "Prazo de provas decorrido",
             "ja_criado": false,
@@ -485,10 +511,32 @@
                 "eventoIds": [
                   "40400449"
                 ]
+              },
+              "filtros": {
+                "selPrazoMultiplo": {
+                  "selPrazoMultiplo": [
+                    "10",
+                    "9"
+                  ]
+                }
               }
             }
           }
         ]
+      }
+    },
+    {
+      "id": "e-d1-atalho-e1",
+      "source": "d1",
+      "target": "atalho-e1",
+      "data": {
+        "kind": "manual",
+        "resumo": "Saneamento: especificar provas",
+        "observacao": "",
+        "subitems": [],
+        "dobra": {
+          "desvioY": 38
+        }
       }
     }
   ],
@@ -501,8 +549,8 @@
         "x": 0,
         "y": 0
       },
-      "largura": 680,
-      "altura": 230,
+      "largura": 672,
+      "altura": 260,
       "membros": [
         "a1",
         "a2",
@@ -517,8 +565,8 @@
         "x": 760,
         "y": 0
       },
-      "largura": 680,
-      "altura": 230,
+      "largura": 665,
+      "altura": 247,
       "membros": [
         "b1",
         "b2",

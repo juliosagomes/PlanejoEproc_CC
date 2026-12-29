@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reguaDeNomes } from './nomeLocalizador';
 
-describe('reguaDeNomes (D-50)', () => {
+describe('reguaDeNomes (D-55)', () => {
   it('com um só de nome parecido na unidade, vale a régua folgada', () => {
     const mesmo = reguaDeNomes(['📝 Minutar (Secretaria)', 'Outro']);
     expect(mesmo('minutar secretaria', '📝 Minutar (Secretaria)')).toBe(true);

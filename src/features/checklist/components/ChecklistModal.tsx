@@ -13,6 +13,8 @@ import {
 interface ChecklistModalProps {
   open: boolean;
   onClose: () => void;
+  /** Só no build com escrita (decisoes.md#D-49): abre "Criar localizadores na unidade". */
+  onCriarNaUnidade?: (() => void) | undefined;
 }
 
 function dataBR(): string {
@@ -23,7 +25,7 @@ function dataBR(): string {
   });
 }
 
-export function ChecklistModal({ open, onClose }: ChecklistModalProps) {
+export function ChecklistModal({ open, onClose, onCriarNaUnidade }: ChecklistModalProps) {
   const planoNome = useCanvasStore((s) => s.planoNome);
   const nodes = useCanvasStore((s) => s.nodes);
   const edges = useCanvasStore((s) => s.edges);
@@ -154,6 +156,15 @@ export function ChecklistModal({ open, onClose }: ChecklistModalProps) {
                     {doneCat}/{totalCat}
                     {allDone ? ' ✓' : ''}
                   </span>
+                  {cat === 'Localizador' && onCriarNaUnidade && !allDone && !somenteLeitura && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost no-print ml-auto"
+                      onClick={onCriarNaUnidade}
+                    >
+                      <Icon.Plus /> Criar na unidade…
+                    </button>
+                  )}
                 </div>
                 <div className="flex flex-col">
                   {items.map((it, i) => {
