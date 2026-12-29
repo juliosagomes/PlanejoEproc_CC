@@ -1,8 +1,12 @@
 import { create } from 'zustand';
-import type { Sessao } from '@/domain';
-import { flushPersist, useCanvasStore } from '@/features/canvas/store';
+import { semRepetirNomes, type Plano, type RegistroUnidades, type Sessao } from '@/domain';
+import { cancelPersist, flushPersist, useCanvasStore } from '@/features/canvas/store';
 import { useConjuntosStore } from '@/features/conjuntos/store';
-import { useMapasStore } from '@/features/mapas/store';
+import { useCatalogoStore } from '@/features/catalogo/store';
+import { useAnotacoesStore } from '@/features/catalogo/storeAnotacoes';
+import { useUnidadeStore } from '@/features/catalogo/storeUnidade';
+import { useRegrasQuadroStore } from '@/features/canvas/regras/store';
+import { flushMapas, useMapasStore } from '@/features/mapas/store';
 import { usePainelStore } from '@/features/painel/store';
 import { useDescarteStore } from '@/features/descarte/store';
 import { useObservacoesRegrasStore } from '@/features/painel/storeObservacoes';
@@ -10,11 +14,19 @@ import { useSetoresStore } from '@/features/setores/store';
 import { aplicarSincronizacao, garantirAtivoValido } from '@/infra/sync/aplicar';
 import {
   criarPlano,
+  excluirUnidade,
+  existeUnidade,
+  getUnidadeAberta,
   importarPlano,
+  importarPlanos,
+  lerUnidades,
   listPlanos,
   loadPlano,
   planoVazio,
+  registrarUnidade,
+  renomearUnidade,
   setEscopo,
+  setUnidadeAberta,
 } from '@/infra/storage';
 import {
   SyncError,
@@ -67,10 +79,24 @@ interface SessaoState {
    * tela precisa exibi-los enquanto o usuário não confirmar que anotou.
    */
   codigosNovaLotacao: CodigosNovaLotacao | null;
+  /** Unidades do modo local (decisoes.md#D-56), espelho do registro no storage. */
+  unidades: RegistroUnidades;
 }
 
 interface SessaoActions {
+  /** Abre a última unidade usada no modo local. */
   entrarLocal: () => void;
+  /** Troca de unidade no modo local; `null` é a principal. */
+  entrarUnidade: (id: string | null) => void;
+  /** Cria uma unidade, com os planos dados, e entra nela. `false` se não gravou. */
+  criarUnidade: (nome: string, planos?: Plano[]) => boolean;
+  /** Junta planos de um arquivo a uma unidade que já existe, e a abre. */
+  receberPlanos: (id: string | null, planos: Plano[], origem: string) => void;
+  renomearUnidadeLocal: (id: string | null, nome: string) => void;
+  /** Apaga a unidade e o que é dela. Se era a aberta, vai para a principal. */
+  excluirUnidadeLocal: (id: string) => void;
+  /** Outra aba mexeu na lista. */
+  relerUnidades: () => void;
   /** Resolve `true` quando entrou; `false` deixa a tela de login com `erro` preenchido. */
   entrarComCodigo: (codigo: string) => Promise<boolean>;
   /** `levarPlanosLocais` copia para a lotação nova os planos do modo local. */
@@ -114,6 +140,12 @@ function carregarAtivoNoCanvas(somenteLeitura: boolean): void {
   useDescarteStore.getState().hidratar();
   useObservacoesRegrasStore.getState().hidratar();
   useMapasStore.getState().hidratar();
+  // Os catálogos também são da unidade (decisoes.md#D-56): sem reler aqui, uma
+  // unidade sugeriria os localizadores da outra.
+  useCatalogoStore.getState().hidratar();
+  useUnidadeStore.getState().hidratar();
+  useAnotacoesStore.getState().hidratar();
+  useRegrasQuadroStore.setState(useRegrasQuadroStore.getInitialState(), true);
 
   garantirAtivoValido();
   if (listPlanos().length === 0) {
@@ -134,21 +166,88 @@ function mensagemDeErro(err: unknown, fallback: string): string {
   return fallback;
 }
 
-export const useSessaoStore = create<SessaoStore>((set) => ({
+/** Aponta o modo local para uma unidade e traz o que é dela. */
+function abrirUnidade(id: string | null): Sessao {
+  setEscopo({ tipo: 'local', ...(id === null ? {} : { unidadeId: id }) });
+  setUnidadeAberta(id);
+  // Modo local é offline por definição: apagar a marca impede que o service
+  // worker continue sincronizando uma lotação que o usuário deixou para trás.
+  limparUltimaLotacao();
+  carregarAtivoNoCanvas(false);
+  return { tipo: 'local', ...(id === null ? {} : { unidadeId: id }) };
+}
+
+export const useSessaoStore = create<SessaoStore>((set, get) => ({
   sessao: null,
   entrando: false,
   erro: null,
   lotacoes: listLotacoes(),
   codigosNovaLotacao: null,
+  unidades: lerUnidades(),
 
   entrarLocal: () => {
+    get().entrarUnidade(getUnidadeAberta());
+  },
+
+  entrarUnidade: (id) => {
     flushPersist();
-    setEscopo({ tipo: 'local' });
-    // Modo local é offline por definição: apagar a marca impede que o service
-    // worker continue sincronizando uma lotação que o usuário deixou para trás.
-    limparUltimaLotacao();
-    carregarAtivoNoCanvas(false);
-    set({ sessao: { tipo: 'local' }, erro: null, codigosNovaLotacao: null });
+    flushMapas();
+    const destino = existeUnidade(id) ? id : null;
+    set({
+      sessao: abrirUnidade(destino),
+      unidades: lerUnidades(),
+      erro: null,
+      codigosNovaLotacao: null,
+    });
+  },
+
+  criarUnidade: (nome, planos = []) => {
+    if (!nome.trim()) return false;
+    flushPersist();
+    flushMapas();
+    const unidade = registrarUnidade(nome);
+    if (!unidade) return false;
+    setEscopo({ tipo: 'local', unidadeId: unidade.id });
+    importarPlanos(planos);
+    set({ sessao: abrirUnidade(unidade.id), unidades: lerUnidades(), erro: null });
+    return true;
+  },
+
+  receberPlanos: (id, planos, origem) => {
+    flushPersist();
+    flushMapas();
+    setEscopo({ tipo: 'local', ...(id === null ? {} : { unidadeId: id }) });
+    importarPlanos(semRepetirNomes(planos, listPlanos().map((p) => p.nome), origem));
+    set({ sessao: abrirUnidade(id), unidades: lerUnidades(), erro: null });
+  },
+
+  renomearUnidadeLocal: (id, nome) => {
+    renomearUnidade(id, nome);
+    set({ unidades: lerUnidades() });
+  },
+
+  excluirUnidadeLocal: (id) => {
+    const { sessao } = get();
+    const aberta = sessao?.tipo === 'local' && sessao.unidadeId === id;
+    // O que estava por gravar era da unidade que sai.
+    if (aberta) {
+      cancelPersist();
+      flushMapas();
+    }
+    excluirUnidade(id);
+    set({
+      unidades: lerUnidades(),
+      ...(aberta ? { sessao: abrirUnidade(null) } : {}),
+    });
+  },
+
+  relerUnidades: () => {
+    const { sessao } = get();
+    set({ unidades: lerUnidades() });
+    if (sessao?.tipo !== 'local' || existeUnidade(sessao.unidadeId ?? null)) return;
+    // Outra aba apagou a unidade aberta aqui: gravar agora a recriaria pela metade.
+    cancelPersist();
+    set({ sessao: abrirUnidade(null) });
   },
 
   entrarComCodigo: async (codigo) => {
@@ -266,6 +365,7 @@ export const useSessaoStore = create<SessaoStore>((set) => ({
 
   sair: () => {
     flushPersist();
+    flushMapas();
     setEscopo(null);
     limparUltimaLotacao();
     // Canvas em branco: com escopo null nenhuma escrita acontece, então isto

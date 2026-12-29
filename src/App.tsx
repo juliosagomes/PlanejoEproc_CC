@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from 'reactflow';
 
-import { somenteVisualizacao } from '@/domain';
+import { somenteVisualizacao, type Plano } from '@/domain';
 import { Header, type HeaderStats, type TelaEditor } from '@/components/Header';
 import { Icon } from '@/components/Icon';
 import { Sidebar } from '@/components/Sidebar';
@@ -34,6 +34,11 @@ import { ChecklistModal } from '@/features/checklist/components/ChecklistModal';
 import { contarChecklist, deriveChecklist } from '@/features/checklist/derive';
 import { DialogoGerarMapa } from '@/features/mapas/components/DialogoGerarMapa';
 import { TelaMapas } from '@/features/mapas/components/TelaMapas';
+import { AbrirArquivoModal, type ArquivoRecebido } from '@/features/sessao/components/AbrirArquivoModal';
+import { DivergenciaUnidadeModal } from '@/features/sessao/components/DivergenciaUnidadeModal';
+import { baixarPacote } from '@/features/sessao/planosLocais';
+import { CompararModal } from '@/features/comparacao/components/CompararModal';
+import { escolherPropostas, type Recebido } from '@/features/comparacao/receber';
 import { flushMapas } from '@/features/mapas/store';
 import type { AlvoNoFluxo } from '@/features/mapas/verNoFluxo';
 import { PainelUnidade } from '@/features/painel/components/PainelUnidade';
@@ -52,7 +57,6 @@ import { deveAbrirNaPrimeiraVez, podeAbrirAgora } from '@/features/tutorial/aber
 import { ESCRITA_DISPONIVEL } from '@/infra/eproc/escrita';
 import { ehExtensao } from '@/infra/plataforma';
 import {
-  PLANO_BUNDLE_VERSION,
   PlanoBundleSchema,
   PlanoSchema,
   type PlanIndexEntry,
@@ -65,6 +69,15 @@ import {
   getAtivoId,
   importarPlano,
   importarPlanos,
+  nomeDaUnidade,
+  antesDeAplicar,
+  esquecerAplicacao,
+  lerComparacao,
+  reabrirAplicadas,
+  guardarAntesDeAplicar,
+  mesmoConteudo,
+  registrarEnvio,
+  sobrescreverPlano,
   listPlanos,
   listarDanificados,
   loadPlano,
@@ -107,13 +120,39 @@ const CriarNaUnidadeModal = ESCRITA_DISPONIVEL
 export default function App() {
   const sessao = useSessaoStore((s) => s.sessao);
 
+  // "Abrir em outra aba" traz a unidade no endereço. Lida uma vez e apagada: a
+  // aba pode trocar de unidade depois, e o F5 não deve voltar à antiga.
+  useEffect(() => {
+    const pedida = /^#unidade=(.+)$/.exec(window.location.hash)?.[1];
+    if (!pedida) return;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    useSessaoStore.getState().entrarUnidade(pedida === 'principal' ? null : pedida);
+  }, []);
+
   if (sessao === null) return <TelaLogin />;
-  return <Editor />;
+  // Trocar de unidade remonta o editor: seleção, janelas e lista de planos são
+  // da que estava aberta (decisoes.md#D-56).
+  return <Editor key={sessao.tipo === 'local' ? `local:${sessao.unidadeId ?? ''}` : sessao.workspaceId} />;
 }
 
 function Editor() {
   const sessao = useSessaoStore((s) => s.sessao);
   const sairDaSessao = useSessaoStore((s) => s.sair);
+  const relerUnidades = useSessaoStore((s) => s.relerUnidades);
+  const entrarUnidade = useSessaoStore((s) => s.entrarUnidade);
+  const unidades = useSessaoStore((s) => s.unidades);
+  const unidadeAberta = sessao?.tipo === 'local' ? (sessao.unidadeId ?? null) : null;
+  const [arquivo, setArquivo] = useState<ArquivoRecebido | null>(null);
+  const [comparar, setComparar] = useState<Recebido[] | null>(null);
+
+  // Com duas unidades em duas abas, o título é o que as distingue no navegador.
+  const variasUnidades = sessao?.tipo === 'local' && unidades.itens.length > 0;
+  useEffect(() => {
+    document.title = variasUnidades ? `${nomeDaUnidade(unidadeAberta, unidades)} · PlanejoEproc` : 'PlanejoEproc';
+    return () => {
+      document.title = 'PlanejoEproc';
+    };
+  }, [variasUnidades, unidadeAberta, unidades]);
 
   const sincronizando = useSyncStore((s) => s.sincronizando);
   const publicando = useSyncStore((s) => s.publicando);
@@ -126,6 +165,7 @@ function Editor() {
   const selectedId = useCanvasStore((s) => s.selectedId);
   const nodes = useCanvasStore((s) => s.nodes);
   const edges = useCanvasStore((s) => s.edges);
+  const retiradas = useCanvasStore((s) => s.retiradas);
   const flags = useCanvasStore((s) => s.flags);
   const filtroFlags = useCanvasStore((s) => s.filtroFlags);
 
@@ -257,9 +297,9 @@ function Editor() {
   // A mesma conta do checklist: o número do cabeçalho e o do modal não podem
   // discordar, e o checklist é quem sabe o que conta como item.
   const stats: HeaderStats = useMemo(() => {
-    const { total, done } = contarChecklist(deriveChecklist(nodes, edges));
+    const { total, done } = contarChecklist(deriveChecklist(nodes, edges, [], [], retiradas));
     return { total, criados: done };
-  }, [nodes, edges]);
+  }, [nodes, edges, retiradas]);
 
   // Garante que qualquer save pendente seja gravado antes do tab fechar.
   useEffect(() => {
@@ -411,7 +451,7 @@ function Editor() {
     if (total === 0) return;
 
     const resposta = window.prompt(
-      `Apagar ${total} plano(s) deste navegador?\n\n` +
+      `Apagar ${total} plano(s) ${variasUnidades ? `da unidade "${nomeDaUnidade(unidadeAberta, unidades)}"` : 'deste navegador'}?\n\n` +
         'Isto não pode ser desfeito, e não há cópia no servidor — o modo local ' +
         'nunca envia nada.\n\n' +
         'Para confirmar, digite APAGAR:',
@@ -444,6 +484,16 @@ function Editor() {
         if (bundleResult.success) {
           if (bundleResult.data.plans.length === 0) {
             window.alert('O bundle está vazio — nenhum plano para importar.');
+            return;
+          }
+          // Vários planos de uma vez não entram sozinhos na lista daqui: a
+          // pessoa escolhe a unidade (decisoes.md#D-56). Na lotação, como antes.
+          if (sessao?.tipo === 'local' && bundleResult.data.plans.length > 1) {
+            setArquivo({
+              nomeArquivo: f.name,
+              planos: bundleResult.data.plans,
+              origem: bundleResult.data.origem,
+            });
             return;
           }
           flushPersist();
@@ -481,11 +531,88 @@ function Editor() {
     input.click();
   };
 
+  /** Lê as cópias que voltaram e mostra o que mudou nelas (decisoes.md#D-57, D-60). Não altera o plano. */
+  const escolherParaComparar = () => {
+    flushPersist();
+    return escolherPropostas();
+  };
+  const onComparar = async () => {
+    const recebidos = await escolherParaComparar();
+    if (recebidos.length > 0) setComparar(recebidos);
+  };
+  const emComparacao = useMemo(
+    () => ativoId !== null && lerComparacao(ativoId) !== undefined,
+    // Relê ao abrir e ao fechar a janela, e quando a lista de planos muda.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ativoId, comparar, planos],
+  );
+  const onContinuarComparacao = () => {
+    if (ativoId === null) return;
+    flushPersist();
+    setComparar([{ planoId: ativoId, hoje: loadPlano(ativoId), propostas: [] }]);
+  };
+
+  /** Troca o conteúdo de um plano e o mostra na tela. */
+  const trocarConteudo = (planoId: string, plano: Plano): Plano => {
+    sobrescreverPlano(planoId, plano);
+    if (planoId !== getAtivoId()) setAtivo(planoId);
+    // Setor novo que veio na proposta entra na lista da unidade.
+    hidratarSetores(somenteLeitura);
+    const gravado = loadPlano(planoId);
+    loadPlanoAcao(gravado);
+    flushPersist();
+    refreshPlanos();
+    return gravado;
+  };
+
+  /**
+   * Leva para o plano o que foi aceito na comparação (decisoes.md#D-59). `antes` é
+   * o plano que a pessoa viu: se outra aba o mudou nesse meio-tempo, aplicar
+   * apagaria essa mudança.
+   */
+  const onAplicarProposta = (planoId: string, antes: Plano, depois: Plano): Plano | null => {
+    if (somenteLeitura) return null;
+    flushPersist();
+    if (!mesmoConteudo(loadPlano(planoId), antes)) {
+      window.alert('O plano mudou em outra aba enquanto você comparava. Nada foi aplicado. Feche a comparação e volte a ela pelo menu Plano.');
+      return null;
+    }
+    if (!guardarAntesDeAplicar(planoId, antes)) {
+      window.alert('Não foi possível guardar uma cópia do plano de antes, então nada foi aplicado. Pode ser falta de espaço no navegador.');
+      return null;
+    }
+    return trocarConteudo(planoId, depois);
+  };
+
+  const versaoAnterior = useMemo(
+    () => (ativoId === null || somenteLeitura ? undefined : antesDeAplicar(ativoId)),
+    // `planos` muda a cada gravação da lista, inclusive ao aplicar e ao desfazer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ativoId, somenteLeitura, planos],
+  );
+  const onDesfazerAplicacao = () => {
+    if (!versaoAnterior) return;
+    const quando = new Date(versaoAnterior.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const ok = window.confirm(
+      `Voltar o plano ao que era em ${quando}, antes de receber a proposta?\n\n` +
+        'O que você mudou no plano depois disso também se perde.',
+    );
+    if (!ok) return;
+    cancelPersist();
+    esquecerAplicacao(versaoAnterior.planoId);
+    reabrirAplicadas(versaoAnterior.planoId);
+    trocarConteudo(versaoAnterior.planoId, versaoAnterior.plano);
+  };
+
   const onSalvarCopiaAtivo = () => {
     const plano = {
       ...useCanvasStore.getState().getPlano(),
       exportedAt: new Date().toISOString(),
     };
+    // Se esta cópia voltar com propostas, é contra ela que se compara.
+    flushPersist();
+    const id = getAtivoId();
+    if (id !== null) registrarEnvio(id, loadPlano(id));
     const nome = safeFileName(plano.planoNome || 'plano', 'plano');
     downloadJson(`${nome}-${hojeIso()}.json`, plano);
   };
@@ -499,14 +626,8 @@ function Editor() {
       window.alert('Nenhum plano salvo no navegador.');
       return;
     }
-    const plans = entries.map((e) => loadPlano(e.id));
-    const bundle = {
-      kind: 'planejoeproc-bundle' as const,
-      version: PLANO_BUNDLE_VERSION,
-      exportedAt: new Date().toISOString(),
-      plans,
-    };
-    downloadJson(`planejoeproc-bundle-${hojeIso()}.json`, bundle);
+    for (const e of entries) registrarEnvio(e.id, loadPlano(e.id));
+    baixarPacote();
   };
 
   /* ============================================================================
@@ -563,7 +684,7 @@ function Editor() {
     [refreshPlanos, hidratarSetores, somenteLeitura, loadPlanoAcao, atualizarPlanoAcao],
   );
 
-  useSincronizacaoExterna({ aoMudarPlanos: recarregarDoStorage });
+  useSincronizacaoExterna({ aoMudarPlanos: recarregarDoStorage, aoMudarUnidades: relerUnidades });
 
   // "Ver no fluxo" de uma menção (D-39): abre o plano onde ela está e pede à
   // câmera que vá até o localizador quando o quadro aparecer. O atalho para
@@ -626,6 +747,7 @@ function Editor() {
           },
         ]
       : []),
+    { id: 'comparar', rotulo: 'Comparar com arquivos', icone: <Icon.Copy />, executar: () => void onComparar() },
     { id: 'salvar-copia', rotulo: 'Salvar cópia deste plano', icone: <Icon.Download />, executar: onSalvarCopiaAtivo },
     ...(somenteLeitura ? [] : [{ id: 'novo-plano', rotulo: 'Novo plano', icone: <Icon.File />, executar: onNovo }]),
     { id: 'setores', rotulo: 'Setores', icone: <Icon.Etiqueta />, executar: () => setShowSetores(true) },
@@ -640,6 +762,16 @@ function Editor() {
       icone: tema === 'escuro' ? <Icon.Sol /> : <Icon.Lua />,
       executar: alternarTema,
     },
+    ...(variasUnidades
+      ? [null, ...unidades.itens.map((u) => u.id)]
+          .filter((id) => id !== unidadeAberta)
+          .map((id) => ({
+            id: `unidade-${id ?? 'principal'}`,
+            rotulo: `Abrir a unidade ${nomeDaUnidade(id, unidades)}`,
+            icone: <Icon.Predio />,
+            executar: () => entrarUnidade(id),
+          }))
+      : []),
     { id: 'tutorial', rotulo: 'Ver tutorial', icone: <Icon.Ajuda />, executar: () => setTutorialManual(true) },
   ];
 
@@ -676,6 +808,9 @@ function Editor() {
         }
         onNovo={onNovo}
         onAbrirArquivo={onAbrirArquivo}
+        onComparar={() => void onComparar()}
+        onContinuarComparacao={emComparacao ? onContinuarComparacao : undefined}
+        onDesfazerAplicacao={versaoAnterior && onDesfazerAplicacao}
         onSalvarCopiaAtivo={onSalvarCopiaAtivo}
         onSalvarTodos={onSalvarTodos}
         onSetores={() => setShowSetores(true)}
@@ -753,6 +888,23 @@ function Editor() {
       />
       <DialogoSincronizarUnidade open={showSincronizar} onClose={() => setShowSincronizar(false)} />
       <SincronizacaoUnidadeModal onFechar={resetMensagensUnidade} />
+      <DivergenciaUnidadeModal unidadeAberta={unidadeAberta} />
+      {comparar && (
+        <CompararModal
+          recebidos={comparar}
+          onEscolherArquivos={escolherParaComparar}
+          onAplicar={somenteLeitura ? undefined : onAplicarProposta}
+          onFechar={() => setComparar(null)}
+        />
+      )}
+      {arquivo && (
+        <AbrirArquivoModal
+          arquivo={arquivo}
+          unidadeAberta={unidadeAberta}
+          onFechar={() => setArquivo(null)}
+          onRecebido={refreshPlanos}
+        />
+      )}
       <ChecklistModal
         open={showChecklist}
         onClose={() => setShowChecklist(false)}

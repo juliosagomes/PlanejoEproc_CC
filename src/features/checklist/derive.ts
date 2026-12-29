@@ -11,6 +11,7 @@ import {
   type LocalizadorData,
   type PrefRule,
   type RegraSemMover,
+  type Retirada,
   type Subitem,
   type SubitemCategoria,
 } from '@/domain';
@@ -45,7 +46,7 @@ import { detalhesAtp } from './detalhesAtp';
  *  - Categoria desconhecida (improvável) cai em "Outro".
  */
 
-export type ChecklistGroupKey = 'Localizador' | 'Ação preferencial' | SubitemCategoria;
+export type ChecklistGroupKey = 'Localizador' | 'Ação preferencial' | 'Desativar no Eproc' | SubitemCategoria;
 
 export const CHECKLIST_GROUP_ORDER: readonly ChecklistGroupKey[] = [
   'Localizador',
@@ -55,12 +56,15 @@ export const CHECKLIST_GROUP_ORDER: readonly ChecklistGroupKey[] = [
   'Modelo',
   'Regra de ATP',
   'Outro',
+  'Desativar no Eproc',
 ];
 
 interface ItemBase {
   nome: string;
   descricao?: string;
   ja_criado: boolean;
+  /** Já existe no Eproc: o que alterar lá, uma linha por campo (decisoes.md#D-59). */
+  alterar?: string;
 }
 
 export interface NodeChecklistItem extends ItemBase {
@@ -119,12 +123,20 @@ export interface SemMoverChecklistItem extends ItemBase {
   detalhes: ChecklistDetail[];
 }
 
+/** Saiu do plano e ainda existe no Eproc (decisoes.md#D-59). */
+export interface RetiradaChecklistItem extends ItemBase {
+  kind: 'retirada';
+  retiradaId: string;
+  contexto: string;
+}
+
 export type ChecklistItem =
   | NodeChecklistItem
   | SubChecklistItem
   | RuleChecklistItem
   | AcaoChecklistItem
-  | SemMoverChecklistItem;
+  | SemMoverChecklistItem
+  | RetiradaChecklistItem;
 
 export type ChecklistGroups = Record<ChecklistGroupKey, ChecklistItem[]>;
 
@@ -148,12 +160,25 @@ function novoGrupo(): ChecklistGroups {
     Modelo: [],
     'Regra de ATP': [],
     Outro: [],
+    'Desativar no Eproc': [],
   };
 }
 
 function nomeOuPlaceholder(nome: string | undefined): string {
   return nome && nome.trim() ? nome : '(sem nome)';
 }
+
+const TIPO_RETIRADA = {
+  localizador: 'Localizador',
+  atp: 'Regra',
+  preferencia: 'Preferência',
+  acao: 'Ação preferencial',
+  recurso: 'Recurso',
+} as const satisfies Record<Retirada['tipo'], string>;
+
+/** Feita a alteração, o item volta a ser só "já criado". */
+const aAlterar = (x: { ja_criado: boolean; alterar?: string }): { alterar?: string } =>
+  x.alterar !== undefined && !x.ja_criado ? { alterar: x.alterar } : {};
 
 const SUBITEM_CATS_SET: ReadonlySet<SubitemCategoria> = new Set(SUBITEM_CATS);
 
@@ -208,8 +233,19 @@ export function deriveChecklist(
   edges: ReadonlyArray<EdgeLike>,
   grupos: ReadonlyArray<GrupoLike> = [],
   entradas: ReadonlyArray<EntradaLike> = [],
+  retiradas: ReadonlyArray<Retirada> = [],
 ): ChecklistGroups {
   const groups = novoGrupo();
+
+  for (const r of retiradas) {
+    groups['Desativar no Eproc'].push({
+      kind: 'retirada',
+      retiradaId: r.id,
+      nome: `${TIPO_RETIRADA[r.tipo]}${r.eprocAtp === undefined ? '' : ` ${r.eprocAtp}`}: ${nomeOuPlaceholder(r.nome)}`,
+      contexto: r.contexto ?? '',
+      ja_criado: r.feito,
+    });
+  }
 
   for (const n of nodes) {
     // Localizador de sistema fica de fora: o checklist é a lista do que a
@@ -225,6 +261,7 @@ export function deriveChecklist(
       nome: nomeOuPlaceholder(n.data.nome),
       descricao: n.data.descricao,
       ja_criado: n.data.ja_criado,
+      ...aAlterar(n.data),
     });
   }
 
@@ -255,6 +292,7 @@ export function deriveChecklist(
         nome: nomeOuPlaceholder(r.nome),
         contexto: `${nomeOuPlaceholder(n.data.nome)} · ${EFEITO_SEM_MOVER_CURTO[r.efeito]}`,
         ja_criado: r.ja_criado,
+        ...aAlterar(r),
         detalhes: detalhesSemMover(r),
       });
     }
@@ -297,6 +335,7 @@ export function deriveChecklist(
         nome: nomeOuPlaceholder(s.nome || data.resumo),
         contexto,
         ja_criado: s.ja_criado,
+        ...aAlterar(s),
         detalhes,
         children: aninhar
           ? comuns.map(({ s: c, idx: cIdx }) => ({
@@ -307,6 +346,7 @@ export function deriveChecklist(
               descricao: c.descricao,
               categoria: c.categoria,
               ja_criado: c.ja_criado,
+              ...aAlterar(c),
             }))
           : [],
       });
@@ -329,6 +369,7 @@ export function deriveChecklist(
         descricao: s.descricao,
         contexto,
         ja_criado: s.ja_criado,
+        ...aAlterar(s),
       });
     }
   }
@@ -392,7 +433,8 @@ export function checklistToMarkdown(planoNome: string, groups: ChecklistGroups):
       const ctx =
         it.kind === 'node' || !it.contexto ? '' : ` _(${it.contexto})_`;
       const desc = it.descricao ? ` — ${it.descricao}` : '';
-      linhas.push(`- [${mark}] ${it.nome}${ctx}${desc}`);
+      linhas.push(`- [${mark}] ${it.alterar ? '**Alterar** ' : ''}${it.nome}${ctx}${desc}`);
+      for (const l of it.alterar?.split('\n') ?? []) linhas.push(`  - ${l}`);
       if (it.kind === 'rule' || it.kind === 'semMover') {
         // Detalhes rotulados (sem checkbox — só info). Valores multi-linha
         // ganham continuação com indent de 4 espaços, que markdown trata
@@ -408,7 +450,8 @@ export function checklistToMarkdown(planoNome: string, groups: ChecklistGroups):
           const cm = ch.ja_criado ? 'x' : ' ';
           const cat2 = ch.categoria ? ` _[${ch.categoria}]_` : '';
           const cdesc = ch.descricao ? ` — ${ch.descricao}` : '';
-          linhas.push(`  - [${cm}] ${ch.nome}${cat2}${cdesc}`);
+          linhas.push(`  - [${cm}] ${ch.alterar ? '**Alterar** ' : ''}${ch.nome}${cat2}${cdesc}`);
+          for (const l of ch.alterar?.split('\n') ?? []) linhas.push(`    - ${l}`);
         }
       }
     }

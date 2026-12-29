@@ -9,6 +9,7 @@ export {
   comEscopo,
   isEscopoLocal,
   getWorkspaceId,
+  getUnidadeLocalId,
   type Escopo,
 } from './escopo';
 export {
@@ -97,6 +98,20 @@ export {
   clearCatalogoUnidade,
 } from './catalogoUnidade';
 export {
+  UNIDADES_KEY,
+  lerUnidades,
+  existeUnidade,
+  nomeDaUnidade,
+  registrarUnidade,
+  renomearUnidade,
+  getUnidadeAberta,
+  setUnidadeAberta,
+  espiarUnidade,
+  contarPlanosDaUnidade,
+  unidadeLigadaAoEproc,
+  excluirUnidade,
+} from './unidadesLocais';
+export {
   PlanoSchema,
   PlanoBundleSchema,
   PLANO_BUNDLE_VERSION,
@@ -108,3 +123,5 @@ export {
   SetoresUnidadeSchema,
   type PlanoBundle,
 } from './schema';
+export { esquecerComparacao, guardarComparacao, lerComparacao, reabrirAplicadas } from './comparacoes';
+export { antesDeAplicar, esquecerAplicacao, guardarAntesDeAplicar, listEnvios, registrarEnvio } from './envios';

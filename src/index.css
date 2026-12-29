@@ -1250,6 +1250,9 @@ body {
   /* ---------- Cabeçalho: nome do plano e progresso ----------
      O nome do plano é texto até o hover: é o título da tela, e só se revela
      botão quando o mouse chega nele. */
+  .seletor-unidade {
+    max-width: 220px;
+  }
   .seletor-plano {
     display: inline-flex;
     align-items: center;
@@ -1990,3 +1993,57 @@ body {
 .nome-localizador .rs__input {
   opacity: 1 !important;
 }
+
+/* ---------- Comparar com um arquivo (decisoes.md#D-57) ---------- */
+.sinal-mudanca { flex: none; width: 17px; height: 17px; margin-top: 1px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 12px; font-weight: 700; line-height: 1; }
+.sinal-mudanca.entra { background: var(--ok-suave); color: var(--ok-texto); }
+.sinal-mudanca.muda { background: var(--aviso-suave); color: var(--aviso-texto); }
+.sinal-mudanca.sai { background: var(--perigo-suave); color: var(--perigo); }
+.tabela-mudanca { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; }
+.tabela-mudanca th, .tabela-mudanca td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+.tabela-mudanca thead th { font-weight: 600; }
+.tabela-mudanca thead td, .tabela-mudanca tbody th { width: 130px; font-weight: 500; color: var(--texto-2); }
+.tabela-mudanca ins, .tabela-mudanca del { display: block; }
+.tabela-mudanca ins { color: var(--ok-texto); font-weight: 600; text-decoration: none; }
+.tabela-mudanca del { color: var(--perigo); }
+
+/* ---------- Quadro da comparação (decisoes.md#D-58) ---------- */
+/* Etiqueta coberta por uma nota não se lê nem se clica. */
+.quadro-comparacao .react-flow__edgelabel-renderer { z-index: 2000; }
+.quadro-comparacao .react-flow__handle { opacity: 0; }
+.marcado { position: relative; }
+.marcado.apagado { opacity: 0.5; }
+.marcado.entra .pj-node, .marcado.entra .pj-atalho { border: 2px solid var(--ok); background: var(--ok-suave); box-shadow: 0 0 0 4px color-mix(in oklch, var(--ok) 25%, transparent); }
+.marcado.muda .pj-node, .marcado.muda .pj-atalho { border: 2px solid var(--aviso); background: var(--aviso-suave); box-shadow: 0 0 0 4px color-mix(in oklch, var(--aviso) 25%, transparent); }
+.marcado.sai .pj-node, .marcado.sai .pj-atalho { border: 2px dashed var(--perigo); background: var(--perigo-suave); box-shadow: 0 0 0 4px color-mix(in oklch, var(--perigo) 20%, transparent); }
+.marcado.sai .pj-node-name { text-decoration: line-through; }
+.etiquetas-mudanca { display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: all; }
+.marcado > .etiquetas-mudanca { position: absolute; left: 8px; bottom: calc(100% - 7px); align-items: flex-start; z-index: 2; }
+.etiqueta-mudanca { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px 0 5px; border-radius: 5px; border: 1.5px solid; background: var(--superficie); font-size: 11px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 4px rgba(20, 22, 28, 0.18); }
+.etiqueta-mudanca.entra { border-color: var(--ok); color: var(--ok-texto); }
+.etiqueta-mudanca.muda { border-color: var(--aviso); color: var(--aviso-texto); }
+.etiqueta-mudanca.sai { border-color: var(--perigo); color: var(--perigo); }
+.etiqueta-mudanca.atual { outline: 2.5px solid var(--destaque); outline-offset: 1px; }
+.etiqueta-mudanca.recusada .etiqueta-nome { text-decoration: line-through; opacity: 0.7; }
+.etiqueta-mudanca input { margin: 0; width: 13px; height: 13px; cursor: pointer; }
+.etiqueta-mudanca button { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.etiqueta-mudanca b { font-size: 13px; }
+.etiqueta-nome { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.etiqueta-decisao { padding: 0 5px; border-radius: 4px; background: var(--superficie-2); color: var(--texto); }
+.opcao-versao { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 7px; cursor: pointer; }
+.opcao-versao:hover { background: var(--superficie-2); }
+.opcao-versao:has(input:checked) { border-color: var(--destaque); background: var(--destaque-suave); }
+.opcao-versao input { margin-top: 3px; flex: none; }
+.opcao-versao ins, .opcao-versao del { display: block; text-decoration: none; overflow-wrap: anywhere; }
+.opcao-versao ins { color: var(--ok-texto); font-weight: 600; }
+.opcao-versao del { color: var(--perigo); text-decoration: line-through; }
+.rotulo-seta { position: absolute; pointer-events: all; }
+.painel-mudanca { width: 400px; flex: none; }
+/* Estreito, cada campo vira um bloco: três colunas em 400px quebrariam palavra a palavra. */
+.painel-mudanca .tabela-mudanca, .painel-mudanca .tabela-mudanca :is(tbody, tr, th, td) { display: block; width: auto; }
+.painel-mudanca .tabela-mudanca thead { display: none; }
+.painel-mudanca .tabela-mudanca tr { padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.painel-mudanca .tabela-mudanca tbody th { padding: 0 0 4px; border: 0; font-weight: 600; color: var(--texto); }
+.painel-mudanca .tabela-mudanca td { padding: 2px 0 4px; border: 0; }
+.painel-mudanca .tabela-mudanca td::before { content: attr(data-coluna); display: block; font-size: 11.5px; color: var(--texto-3); }
+.selo-alterar { padding: 0 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 16px; background: var(--aviso-suave); color: var(--aviso-texto); }

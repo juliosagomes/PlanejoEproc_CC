@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { assinarMudancaExterna, ehExtensao } from '@/infra/plataforma';
+import { UNIDADES_KEY } from '@/infra/storage';
 
 /* ============================================================================
  * O editor ouvindo o mundo de fora
@@ -30,15 +31,20 @@ function afetaPlanos(chaves: string[]): boolean {
 export interface OpcoesSincronizacaoExterna {
   /** Alguém de fora gravou planos; recarregue índice e plano ativo. */
   aoMudarPlanos: (chaves: string[]) => void;
+  /** Outra aba criou, renomeou ou apagou uma unidade (decisoes.md#D-56). */
+  aoMudarUnidades: () => void;
 }
 
 export function useSincronizacaoExterna({
   aoMudarPlanos,
+  aoMudarUnidades,
 }: OpcoesSincronizacaoExterna): void {
   useEffect(() => {
     if (!ehExtensao()) return;
     return assinarMudancaExterna((chaves) => {
+      // Antes dos planos: a unidade aberta aqui pode ter deixado de existir.
+      if (chaves.includes(UNIDADES_KEY)) aoMudarUnidades();
       if (afetaPlanos(chaves)) aoMudarPlanos(chaves);
     });
-  }, [aoMudarPlanos]);
+  }, [aoMudarPlanos, aoMudarUnidades]);
 }

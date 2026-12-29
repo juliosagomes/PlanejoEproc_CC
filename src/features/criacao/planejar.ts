@@ -38,6 +38,7 @@ interface NoPlano {
     nome: string;
     descricao?: string;
     ja_criado: boolean;
+    alterar?: string;
     sistema?: boolean;
     atalhoPara?: string;
     atalhoOutroPlano?: RefOutroPlano;
@@ -104,6 +105,14 @@ export function planejarCriacao(
 
     if (bloqueio) {
       itens.push({ item, estado: 'bloqueado', motivo: bloqueio, nodeIds });
+    } else if (nos.some((n) => n.data.alterar !== undefined && !n.data.ja_criado) && !naUnidade.has(chave)) {
+      // Criar daria dois na unidade: o de nome antigo e este (decisoes.md#D-59).
+      itens.push({
+        item,
+        estado: 'bloqueado',
+        motivo: 'Já existe no Eproc com outro nome ou descrição. Altere lá, como está no checklist.',
+        nodeIds,
+      });
     } else if (naUnidade.has(chave)) {
       itens.push({ item, estado: 'jaExiste', nodeIds });
     } else if (nos.some((n) => n.data.ja_criado)) {

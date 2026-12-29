@@ -12,6 +12,8 @@ export type Permissao = 'leitura' | 'edicao';
 
 export interface SessaoLocal {
   tipo: 'local';
+  /** Qual unidade do modo local está aberta; ausente é a principal (decisoes.md#D-56). */
+  unidadeId?: string;
 }
 
 export interface SessaoLotacao {

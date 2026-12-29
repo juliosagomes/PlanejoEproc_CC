@@ -2,6 +2,8 @@ import { FLOW_MODE_DESENHO, SCHEMA_VERSION, flagsPadrao, type Plano } from '@/do
 import { getStorage, type StorageLike } from '@/infra/plataforma/storageLike';
 import { activeKey, indexKey, isEscopoLocal, planKey } from './escopo';
 import { esquecerCamera, esquecerTodasCameras } from './cameras';
+import { esquecerComparacao, esquecerTodasComparacoes } from './comparacoes';
+import { esquecerVersoes, esquecerTodasVersoes } from './envios';
 import { PlanoSchema, PlansIndexSchema } from './schema';
 
 /* ============================================================================
@@ -714,6 +716,8 @@ export function excluirPlano(id: string): void {
     if (key !== null) c.storage.removeItem(key);
     writeIndex(c, novoIndex);
     esquecerCamera(id);
+    esquecerVersoes(id);
+    esquecerComparacao(id);
 
     if (eraAtivo) {
       const proximo = [...novoIndex].sort((a, b) =>
@@ -766,8 +770,10 @@ export function excluirTodosPlanos(): number {
   try {
     c.storage.removeItem(c.indexK);
     c.storage.removeItem(c.activeK);
-    ativoDaAba = null;
+    if (ativoDaAba?.activeK === c.activeK) ativoDaAba = null;
     esquecerTodasCameras();
+    esquecerTodasVersoes();
+    esquecerTodasComparacoes();
   } catch (err) {
     console.warn('[storage] Falha ao limpar o índice de planos.', err);
   }

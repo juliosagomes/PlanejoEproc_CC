@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CatalogoUnidade, LocalizadorUnidade, RegraAtpUnidade } from '@/domain';
+import type { CatalogoUnidade, LocalizadorUnidade, RegraAtpUnidade, UnidadeEproc } from '@/domain';
 import { aplicarColeta, type ResumoColeta } from '@/infra/eproc/aplicarColeta';
 import { aplicarRegrasAtpNoCatalogo } from '@/infra/eproc/aplicarRegrasAtp';
 import type { ProgressoRegrasAtp } from '@/infra/eproc/tipos';
@@ -7,6 +7,7 @@ import { montarUnidade } from '@/infra/eproc/escopoUnidade';
 import {
   loadCatalogoUnidade,
   loadCatalogoUnidadeAtiva,
+  prefixo,
   saveCatalogoUnidade,
 } from '@/infra/storage';
 
@@ -24,11 +25,23 @@ import {
  * primeiro render.
  * ========================================================================== */
 
+/** O Eproc está noutra unidade: nada foi gravado, e a pessoa decide (D-56). */
+export interface DivergenciaUnidade {
+  /** A que o catálogo daqui diz ser. */
+  esperada: UnidadeEproc;
+  catalogo: CatalogoUnidade;
+  resumo: ResumoColeta;
+}
+
+const TROCOU_DE_UNIDADE =
+  'A unidade aberta no PlanejoEproc mudou durante a leitura, e nada foi gravado. Sincronize de novo.';
+
 interface UnidadeState {
   catalogo: CatalogoUnidade | null;
   sincronizando: boolean;
   erro: string | null;
   ultimoResumo: ResumoColeta | null;
+  divergencia: DivergenciaUnidade | null;
   /** Só false enquanto ninguém chamou `hidratar`. */
   hidratado: boolean;
   /** "Regra N de M" do detalhe completo das regras de ATP, enquanto corre. */
@@ -48,6 +61,8 @@ interface UnidadeActions {
   sincronizar: (opcoes?: { detalheAtp?: boolean; tabId?: number }) => Promise<void>;
   /** Traz só uma regra de ATP, com o detalhe, e a grava no catálogo (D-46). */
   sincronizarRegraAtp: (numero: number) => Promise<ResultadoRegraAtp>;
+  /** Guarda na unidade aberta o catálogo que ficou à espera da decisão. */
+  aceitarDivergencia: () => void;
   resetMensagens: () => void;
 }
 
@@ -58,6 +73,7 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
   sincronizando: false,
   erro: null,
   ultimoResumo: null,
+  divergencia: null,
   hidratado: false,
   progressoAtp: null,
 
@@ -66,7 +82,8 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
   },
 
   sincronizar: async (opcoes) => {
-    set({ sincronizando: true, erro: null, ultimoResumo: null, progressoAtp: null });
+    const silo = prefixo();
+    set({ sincronizando: true, erro: null, ultimoResumo: null, divergencia: null, progressoAtp: null });
     try {
       // Import tardio: `@/extension/unidade` toca `chrome.*`, e carregá-lo no
       // topo faria o `npm run dev` (e os testes) puxarem a ponte sem necessidade.
@@ -106,6 +123,20 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
         set({ sincronizando: false, erro: resultado.erro });
         return;
       }
+      // O silo é estado de módulo: gravar depois de uma troca cairia na outra.
+      if (prefixo() !== silo) {
+        set({ sincronizando: false, erro: TROCOU_DE_UNIDADE, progressoAtp: null });
+        return;
+      }
+      const lida = resultado.catalogo.unidade;
+      if (ativo && (ativo.unidade.host !== lida.host || ativo.unidade.sigla !== lida.sigla)) {
+        set({
+          sincronizando: false,
+          progressoAtp: null,
+          divergencia: { esperada: ativo.unidade, catalogo: resultado.catalogo, resumo: resultado.resumo },
+        });
+        return;
+      }
       saveCatalogoUnidade(resultado.catalogo);
       set({
         catalogo: resultado.catalogo,
@@ -125,6 +156,7 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
   },
 
   sincronizarRegraAtp: async (numero) => {
+    const silo = prefixo();
     const atual = get().catalogo;
     if (!atual) {
       return { ok: false, erro: 'Sincronize com a unidade primeiro: a regra é lida da mesma unidade.' };
@@ -135,6 +167,7 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
       const falha = coleta.falhas[numero];
       const r = aplicarRegrasAtpNoCatalogo(atual, coleta);
       if (r.erro) return { ok: false, erro: r.erro };
+      if (prefixo() !== silo) return { ok: false, erro: TROCOU_DE_UNIDADE };
       // Releitura: outra sincronização pode ter gravado no meio do caminho.
       const base = get().catalogo ?? atual;
       const catalogo = base === atual ? r.catalogo : { ...base, regrasAtp: r.catalogo.regrasAtp };
@@ -149,7 +182,14 @@ export const useUnidadeStore = create<UnidadeStore>((set, get) => ({
     }
   },
 
-  resetMensagens: () => set({ erro: null, ultimoResumo: null }),
+  aceitarDivergencia: () => {
+    const d = get().divergencia;
+    if (!d) return;
+    saveCatalogoUnidade(d.catalogo);
+    set({ catalogo: d.catalogo, ultimoResumo: d.resumo, divergencia: null });
+  },
+
+  resetMensagens: () => set({ erro: null, ultimoResumo: null, divergencia: null }),
 }));
 
 /** Localizadores da unidade (vazio se nunca sincronizou). */

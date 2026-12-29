@@ -16,6 +16,7 @@ import {
   SETORES_VERSION,
   SUBITEM_CATS,
   TIPO_CONTROLE_VALUES,
+  UNIDADES_LOCAIS_VERSION,
   type AcaoPreferencialUnidade,
   type AcaoProgramada,
   type AnotacaoRecurso,
@@ -41,11 +42,14 @@ import {
   type LocalizadorOrgao,
   type LocalizadorUnidade,
   type NotaQuadro,
+  type OrigemArquivo,
   type OrigemFila,
   type PainelUnidade,
   type Plano,
   type PrefRule,
+  type RegistroUnidades,
   type RegraSemMover,
+  type Retirada,
   type SetoresUnidade,
   type Subitem,
   type UnidadeEproc,
@@ -270,6 +274,7 @@ const SubitemSchema = z.object({
   nome: z.string(),
   descricao: z.string().optional(),
   ja_criado: z.boolean(),
+  alterar: z.string().optional(),
   eprocAtp: z.number().int().positive().optional(),
   atp: AtpRuleSchema.optional(),
   pref: PrefRuleSchema.optional(),
@@ -310,6 +315,7 @@ const LocalizadorDataSchema = z.object({
   descricao: z.string().optional(),
   observacao: z.string().optional(),
   ja_criado: z.boolean(),
+  alterar: z.string().optional(),
   sistema: z.boolean().optional(),
   flags: z.array(z.string()),
   acoesPreferenciais: z
@@ -367,6 +373,16 @@ const EntradaEventoSchema = z.object({
   rotulo: z.string(),
 }) satisfies z.ZodType<EntradaEvento>;
 
+/** O que falta desativar no Eproc (decisoes.md#D-59). */
+const RetiradaSchema = z.object({
+  id: z.string(),
+  tipo: z.enum(['localizador', 'atp', 'preferencia', 'acao', 'recurso']),
+  nome: z.string(),
+  contexto: z.string().optional(),
+  eprocAtp: z.number().int().positive().optional(),
+  feito: z.boolean(),
+}) satisfies z.ZodType<Retirada>;
+
 const PlanoV4Schema = z.object({
   version: z.literal(SCHEMA_VERSION),
   planoNome: z.string(),
@@ -377,6 +393,7 @@ const PlanoV4Schema = z.object({
   grupos: z.array(GrupoSchema).optional(),
   notas: z.array(NotaQuadroSchema).optional(),
   entradas: z.array(EntradaEventoSchema).optional(),
+  retiradas: z.array(RetiradaSchema).optional(),
   exportedAt: z.string().optional(),
 }) satisfies z.ZodType<Plano>;
 
@@ -614,14 +631,71 @@ export const PlanoSchema = z.union([
  */
 export const PLANO_BUNDLE_VERSION = 1 as const;
 
+/** De que unidade os planos saíram (decisoes.md#D-56). Arquivo antigo não traz. */
+const OrigemArquivoSchema = z.object({
+  nome: z.string().optional(),
+  sigla: z.string().optional(),
+  planoIds: z.array(z.string()),
+}) satisfies z.ZodType<OrigemArquivo>;
+
 export const PlanoBundleSchema = z.object({
   kind: z.literal('planejoeproc-bundle'),
   version: z.literal(PLANO_BUNDLE_VERSION),
   exportedAt: z.string().optional(),
+  // Origem estranha não pode impedir de abrir os planos.
+  origem: OrigemArquivoSchema.optional().catch(undefined),
   plans: z.array(PlanoSchema),
 });
 
 export type PlanoBundle = z.infer<typeof PlanoBundleSchema>;
+
+/** Últimas cópias salvas de cada plano (decisoes.md#D-57). */
+export const EnviosSchema = z.object({
+  version: z.literal(1),
+  itens: z.array(z.object({ id: z.string(), planoId: z.string(), em: z.string(), plano: PlanoSchema })),
+});
+
+const DecisaoGuardadaSchema = z.object({
+  decisao: z.enum(['aceita', 'recusada', 'discutir']),
+  aceite: z.union([z.object({ versao: z.string() }), z.object({ campos: z.record(z.string()) })]).optional(),
+  assinatura: z.string(),
+});
+
+/** Comparações em andamento (decisoes.md#D-61). */
+export const ComparacoesSchema = z.object({
+  version: z.literal(1),
+  itens: z.array(
+    z.object({
+      planoId: z.string(),
+      propostas: z.array(z.object({
+          id: z.string(),
+          autor: z.string(),
+          plano: PlanoSchema,
+          enviado: z.object({ em: z.string(), plano: PlanoSchema }).optional(),
+        })),
+      base: z.string(),
+      decisoes: z.record(DecisaoGuardadaSchema),
+      comentarios: z.record(z.string()),
+      aplicadas: z.array(
+        z.object({
+          em: z.string(),
+          chave: z.string(),
+          nome: z.string(),
+          tipo: z.enum(['localizador', 'transicao', 'atp', 'preferencia', 'recurso']),
+          sentidos: z.record(z.enum(['entra', 'muda', 'sai'])),
+          destinos: z.record(z.enum(['aceita', 'parte', 'outra'])),
+        }),
+      ),
+    }),
+  ),
+});
+
+/** Unidades do modo local (decisoes.md#D-56). */
+export const RegistroUnidadesSchema = z.object({
+  version: z.literal(UNIDADES_LOCAIS_VERSION),
+  nomePrincipal: z.string().optional(),
+  itens: z.array(z.object({ id: z.string().min(1), nome: z.string() })),
+}) satisfies z.ZodType<RegistroUnidades>;
 
 /**
  * Índice de planos (multi-plano). Cada entrada é leve — só metadados — e o

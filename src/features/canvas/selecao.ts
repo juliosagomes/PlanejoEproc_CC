@@ -47,7 +47,8 @@ export function useUltimoGesto(): { readonly current: boolean } {
   useEffect(() => {
     const anotar = (e: PointerEvent) => {
       const alvo = e.target instanceof Element ? e.target : null;
-      noQuadro.current = !!alvo?.closest('.react-flow');
+      // O quadro da comparação (D-58) mora numa janela e não conta como o do plano.
+      noQuadro.current = !!alvo?.closest('.react-flow') && !alvo.closest('[role="dialog"]');
     };
     document.addEventListener('pointerdown', anotar, true);
     return () => document.removeEventListener('pointerdown', anotar, true);

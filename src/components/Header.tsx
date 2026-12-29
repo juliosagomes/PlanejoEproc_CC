@@ -1,12 +1,13 @@
 import type { Sessao } from '@/domain';
 import { GlifoMarca } from '@/components/BrandMark';
+import { Alternador } from '@/components/Alternador';
 import { Icon } from '@/components/Icon';
 import { ItemMenu, MenuSuspenso, SeparadorMenu, TituloMenu } from '@/components/MenuSuspenso';
 import { PlanSwitcher } from '@/features/plans/PlanSwitcher';
+import { SeletorUnidade } from '@/features/sessao/components/SeletorUnidade';
 import { SessaoBadge } from '@/features/sessao/components/SessaoBadge';
 import { useTemaStore } from '@/features/tema/store';
 import type { PlanIndexEntry } from '@/infra/storage';
-import { cn } from '@/utils/cn';
 
 /** Progresso de implantação do plano ativo — a mesma conta do checklist. */
 export interface HeaderStats {
@@ -44,6 +45,11 @@ export interface HeaderProps {
   // Ações de fluxo
   onNovo: () => void;
   onAbrirArquivo: () => void;
+  onComparar: () => void;
+  /** Só quando o plano aberto recebeu uma proposta (decisoes.md#D-59). */
+  /** Só quando o plano aberto tem comparação guardada. */
+  onContinuarComparacao?: (() => void) | undefined;
+  onDesfazerAplicacao?: (() => void) | undefined;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
   onCatalogoOrgao: () => void;
@@ -71,46 +77,6 @@ const TELA_OPTIONS: ReadonlyArray<{ id: TelaEditor; label: string }> = [
   { id: 'painel', label: 'Painel da unidade' },
   { id: 'mapas', label: 'Mapas descritivos' },
 ];
-
-function Alternador<T extends string>({
-  rotulo,
-  opcoes,
-  valor,
-  onChange,
-}: {
-  rotulo: string;
-  opcoes: ReadonlyArray<{ id: T; label: string }>;
-  valor: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={rotulo}
-      className="inline-flex p-0.5 rounded-md bg-superficie-2 border border-borda flex-shrink-0"
-    >
-      {opcoes.map((opt) => {
-        const ativo = valor === opt.id;
-        return (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => onChange(opt.id)}
-            aria-pressed={ativo}
-            className={cn(
-              'px-2.5 py-0.5 text-[11.5px] font-medium rounded-[5px] border-0 cursor-pointer transition-all whitespace-nowrap',
-              ativo
-                ? 'bg-superficie text-texto shadow-sm ring-1 ring-borda'
-                : 'bg-transparent text-texto-2',
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 /**
  * Antes só aparecia em telas a partir de 2000px. Fica sempre à mostra porque
@@ -147,6 +113,10 @@ interface MenuPlanoProps {
   publicando: boolean;
   onNovo: () => void;
   onAbrirArquivo: () => void;
+  onComparar: () => void;
+  /** Só quando o plano aberto tem comparação guardada. */
+  onContinuarComparacao?: (() => void) | undefined;
+  onDesfazerAplicacao?: (() => void) | undefined;
   onSalvarCopiaAtivo: () => void;
   onSalvarTodos: () => void;
   onPull: () => void;
@@ -188,6 +158,29 @@ function MenuPlano(p: MenuPlanoProps) {
         </>
       )}
       <ItemMenu
+        icone={<Icon.Copy />}
+        rotulo="Comparar com arquivos…"
+        descricao="Mostra o que mudou nas cópias que voltaram"
+        onSelect={p.onComparar}
+      />
+      {p.onContinuarComparacao && (
+        <ItemMenu
+          icone={<Icon.Copy />}
+          rotulo="Continuar a comparação"
+          descricao="Propostas e decisões guardadas deste plano"
+          onSelect={p.onContinuarComparacao}
+        />
+      )}
+      {p.onDesfazerAplicacao && (
+        <ItemMenu
+          icone={<Icon.Undo />}
+          rotulo="Desfazer o que veio da proposta"
+          descricao="Volta o plano ao que era antes de aplicar"
+          onSelect={p.onDesfazerAplicacao}
+        />
+      )}
+      <SeparadorMenu />
+      <ItemMenu
         icone={<Icon.Download />}
         rotulo="Salvar cópia deste plano"
         onSelect={p.onSalvarCopiaAtivo}
@@ -195,7 +188,7 @@ function MenuPlano(p: MenuPlanoProps) {
       <ItemMenu
         icone={<Icon.Download />}
         rotulo={`Salvar cópia de todos (${p.totalPlanos})`}
-        descricao="Um arquivo só, com todos os planos do navegador"
+        descricao="Um arquivo só, com todos os planos da lista"
         disabled={p.totalPlanos <= 1}
         onSelect={p.onSalvarTodos}
       />
@@ -352,7 +345,11 @@ export function Header(props: HeaderProps) {
         <GlifoMarca width={26} height={26} />
       </button>
 
-      <SessaoBadge sessao={sessao} onTrocar={props.onTrocarSessao} />
+      {sessao.tipo === 'local' ? (
+        <SeletorUnidade unidadeId={sessao.unidadeId ?? null} onSair={props.onTrocarSessao} />
+      ) : (
+        <SessaoBadge sessao={sessao} onTrocar={props.onTrocarSessao} />
+      )}
 
       {noFluxo && (
         <>
@@ -393,6 +390,9 @@ export function Header(props: HeaderProps) {
           publicando={props.publicando}
           onNovo={props.onNovo}
           onAbrirArquivo={props.onAbrirArquivo}
+          onComparar={props.onComparar}
+          onContinuarComparacao={props.onContinuarComparacao}
+          onDesfazerAplicacao={props.onDesfazerAplicacao}
           onSalvarCopiaAtivo={props.onSalvarCopiaAtivo}
           onSalvarTodos={props.onSalvarTodos}
           onPull={props.onPull}

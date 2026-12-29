@@ -1,6 +1,7 @@
 import { type CatalogoUnidade } from '@/domain';
 import { getStorage, type StorageLike } from '@/infra/plataforma/storageLike';
 import { CatalogoUnidadeSchema } from './schema';
+import { chaveCatalogo } from './escopo';
 import { BACKUP_KEY_PREFIX } from './storage';
 
 /**
@@ -11,11 +12,12 @@ import { BACKUP_KEY_PREFIX } from './storage';
  * por unidade** — um host do Eproc serve todas as varas do tribunal, e chavear
  * só por host faria a coleta de uma unidade sobrescrever a da outra em silêncio.
  *
- * `ativa` guarda só a chave da última unidade coletada, para o editor saber qual
+ * `ativa` é uma por unidade do app (decisoes.md#D-56) e guarda só a chave da
+ * última unidade coletada nela, para o editor saber qual
  * catálogo carregar sem precisar da aba do Eproc aberta.
  */
 const PREFIXO = 'planejoeproc:catalogo:unidade:';
-const ATIVA_KEY = `${PREFIXO}ativa`;
+const ATIVA_SUFIXO = 'catalogo:unidade:ativa';
 
 export const CATALOGO_UNIDADE_PREFIXO = PREFIXO;
 
@@ -79,7 +81,8 @@ export function loadCatalogoUnidade(chave: string): CatalogoUnidade | null {
 export function getUnidadeAtiva(): string | null {
   const storage = getStorage();
   if (!storage) return null;
-  return storage.getItem(ATIVA_KEY);
+  const { chave, reserva } = chaveCatalogo(ATIVA_SUFIXO);
+  return storage.getItem(chave) ?? (reserva === null ? null : storage.getItem(reserva));
 }
 
 /** Catálogo da última unidade coletada. */
@@ -98,7 +101,7 @@ export function saveCatalogoUnidade(catalogo: CatalogoUnidade): void {
   const chave = catalogo.unidade.chave;
   try {
     storage.setItem(catalogoUnidadeKey(chave), JSON.stringify(catalogo));
-    storage.setItem(ATIVA_KEY, chave);
+    storage.setItem(chaveCatalogo(ATIVA_SUFIXO).chave, chave);
   } catch (err) {
     console.warn('[storage] Falha ao salvar catálogo da unidade (quota?).', err);
   }
@@ -110,7 +113,8 @@ export function clearCatalogoUnidade(chave: string): void {
   if (!storage) return;
   try {
     storage.removeItem(catalogoUnidadeKey(chave));
-    if (storage.getItem(ATIVA_KEY) === chave) storage.removeItem(ATIVA_KEY);
+    const ativa = chaveCatalogo(ATIVA_SUFIXO).chave;
+    if (storage.getItem(ativa) === chave) storage.removeItem(ativa);
   } catch (err) {
     console.warn('[storage] Falha ao limpar catálogo da unidade.', err);
   }

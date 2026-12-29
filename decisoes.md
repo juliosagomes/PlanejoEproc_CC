@@ -2634,6 +2634,217 @@ plano quando ele vem do catálogo, e comparar por ele.
 
 ---
 
+## D-56 · Unidades no modo local, trocadas no cabeçalho
+
+**Decisão.** O modo local passa a ter várias unidades, uma aberta por vez em cada
+aba do navegador. O botão "Modo local" vira o seletor. Cada unidade tem o seu
+silo (`planejoeproc:uni:<id>:`), com planos, setores, painel, mapas, conjuntos e
+catálogos próprios. Pacote com mais de um plano pergunta para onde vai, e o
+padrão é uma unidade nova. Direção escolhida pelo usuário entre três demos
+(`demos/14` a `16`), com a consulta da 15 e a comparação da 16 nas etapas
+seguintes.
+
+**Por que.**
+
+- **O isolamento por prefixo já existia (D-9); faltava ter mais de um local.** Um
+  pacote recebido caía na lista aberta e fundia os setores dele nos daqui.
+- **A principal não muda de chave.** É o silo `planejoeproc:` de sempre, sem id.
+  Não há migração, e quem tem uma unidade só continua lendo "Modo local".
+- **Os catálogos passam a ser da unidade.** Eram do navegador: com uma chave
+  `ativa` só, a 1ª Vara de Família sugeriria localizadores da 2ª Cível. Isto
+  revê o D-7, o D-16 e o D-25 nesse ponto. Na lotação, o do navegador vale até
+  ela gravar o seu.
+- **A sincronização confere antes de gravar.** Se a aba do Eproc está noutra
+  unidade (host e sigla; o login pode mudar), nada é gravado e a pessoa diz onde
+  guardar. Trocar de unidade durante a leitura também não grava.
+- **Nome repetido ganha a origem entre parênteses**, e os atalhos entre os planos
+  que chegam acompanham: o D-40 procura por nome quando o id é de outro lugar.
+- **O pacote diz de onde veio** (`origem`: nome, sigla e ids dos planos), sem subir
+  a versão e sem o login do Eproc. Os ids servem à comparação de versões, e por
+  isso são gravados desde já.
+- **Excluir segue uma lista de chaves**, nunca o prefixo: `planejoeproc:` é começo
+  de todas as outras. Chave nova por silo entra em `SUFIXOS_DA_UNIDADE`. Pelo mesmo
+  motivo a principal não pode ser apagada, só esvaziada (D-18).
+
+**O que precisaria mudar para evoluir.**
+
+- Etapa 2: abrir o arquivo só para consulta, e mover ou copiar planos entre
+  unidades (hoje, só salvando cópia e abrindo na outra).
+- Etapa 3: comparar a versão nova de um arquivo com a que se tem, pelos `planoIds`.
+- Arquivo de **um** plano ainda entra direto na unidade aberta.
+- A conferência do Eproc acontece depois da leitura completa. Antes dela, pediria
+  uma leitura só da identificação da aba.
+- "Levar os planos locais" para uma lotação (D-48, desligada) só olha a principal.
+
+---
+
+## D-57 · Comparar com um arquivo que voltou
+
+**Decisão.** "Comparar com um arquivo…", no menu Plano, mostra o que uma proposta
+muda: localizadores, transições e recursos (regras de ATP, preferências, modelos)
+que entram, mudam ou saem, campo a campo. É a primeira de cinco fases da demo 17
+(`demos/17-comparar-propostas.md`), feita para quem cuida das ATPs e recebe
+sugestões de várias pessoas. **Nesta fase só mostra; não altera o plano.**
+
+**Por que.**
+
+- **Três lados.** Compara a cópia enviada, o plano de hoje e a proposta
+  (`domain/comparacao.ts`). Só com dois, o que mudou aqui depois do envio pareceria
+  desfeito por quem propôs. O que os dois lados mexeram vem separado, no topo.
+- **Salvar cópia já guarda a versão enviada.** Não há comando novo: "Salvar cópia"
+  registra as três últimas de cada plano na unidade (`infra/storage/envios.ts`).
+  Um "Enviar para propostas" à parte seria esquecido na hora em que importa.
+- **A cópia de origem é a que menos difere da proposta**, e não a mais nova. O
+  arquivo não precisa carregar marca nenhuma, e quem propõe pode usar uma versão
+  anterior do app. A pessoa pode trocar a base.
+- **As peças se reconhecem pelo id**, que o arquivo preserva. Apagada e refeita,
+  vale o nome do localizador, as pontas da seta ou o número da regra, e só quando
+  o par é único: com nomes repetidos, "sai" e "entra" é mais honesto que adivinhar.
+- **Posição, "já criado" e número da regra não são mudança.** São fatos de cada
+  lugar. Setor se compara pelo nome, porque o id muda de unidade para unidade.
+- **Notas, molduras, entradas e atalhos** só geram um aviso no rodapé.
+
+**O que precisaria mudar para evoluir.**
+
+- Fase 2: o quadro só leitura com as marcações, a seleção e "Como fica".
+- Fase 3: aplicar no plano, com "alterar" e "desativar" no checklist. As
+  dependências já saem do cálculo (`Mudanca.depende`).
+- Fase 4: várias propostas ao mesmo tempo. Fase 5: a devolutiva.
+- Cópias salvas antes desta versão não foram guardadas: a comparação usa o plano
+  de hoje e avisa.
+
+---
+
+## D-58 · A comparação dentro do desenho, com decisões
+
+**Decisão.** A comparação do D-57 abre no próprio desenho do plano, só leitura e
+navegável: verde com `+` entra, âmbar com `±` muda, vermelho com `−` sai. Cada
+mudança tem etiqueta com caixa de seleção, e se aceita, recusa ou deixa para
+discutir, uma a uma ou em lote. "Como fica" mostra o plano só com o que foi
+aceito. A lista da fase 1 continua, com as mesmas decisões. **Ainda não grava no
+plano**, e fechar a janela perde as decisões, depois de perguntar.
+
+**Por que.**
+
+- **Um cálculo só.** `aplicarMudancas` (`domain/aplicarMudancas.ts`) devolve outro
+  plano com as mudanças dadas. Ele desenha o quadro marcado e o "Como fica", e é o
+  que a gravação vai usar: a prévia não promete o que o plano não recebe.
+- **Peças de desenho próprias.** As do quadro do app leem setores, atalhos e
+  molduras do plano aberto na store, e o botão de recolher moldura altera esse
+  plano. As classes de CSS são as mesmas.
+- **O traço é da seta, a etiqueta é da regra.** Regra nova em seta que já existe
+  não faz a seta parecer nova.
+- **O que é necessário entra junto, e a tela diz.** Deixar de aceitar o localizador
+  devolve a "sem decisão" o que dependia dele.
+- **Em lote, o que você também mexeu não é aceito.** Fica marcado, com o primeiro
+  aberto. Aceitar vendo o painel é a escolha.
+- **Retirada que leva trabalho seu é divergência.** Se depois do envio você ligou
+  algo ao localizador que a proposta retira, o painel lista o que sairia junto.
+- **O que entra chega por fazer e sem número do Eproc**, que são fatos do lugar de
+  onde a proposta veio. A posição desce até não cobrir outro localizador.
+
+**O que precisaria mudar para evoluir.**
+
+- Fase 3: gravar o "Como fica" no plano, com cópia de segurança antes, e dizer no
+  checklist o que é "alterar" e "desativar". Hoje a regra alterada mantém o "já
+  criado" que tinha.
+- Guardar as decisões para continuar depois (fase 5).
+- Molduras aparecem sempre abertas no quadro da comparação.
+
+---
+
+## D-59 · Aplicar a proposta e dizer o que fazer no Eproc
+
+**Decisão.** "Aplicar no plano" grava o "Como fica" da comparação. O checklist
+passa a ter três tarefas: criar, **alterar** (selo no item, com uma linha por campo)
+e **desativar** (grupo "Desativar no Eproc"). "Desfazer o que veio da proposta", no
+menu Plano, volta o plano ao que era antes.
+
+**Por que.**
+
+- **A tarefa sai da diferença entre antes e depois**, e não das decisões
+  (`features/comparacao/pendencias.ts`). Vale para qualquer caminho até o mesmo
+  resultado, inclusive a regra que muda porque a seta foi religada.
+- **`alterar` é texto gravado na peça.** O plano não guarda a versão anterior, e
+  sem o texto o checklist diria só "mudou". A peça volta a "por fazer"; marcada,
+  volta a "já criada". Uma segunda alteração antes da primeira ser feita se soma.
+- **`Plano.retiradas` guarda o que saiu.** A peça não está mais no desenho para
+  lembrar. Só entra o que existia no Eproc. Se a peça volta, sai da lista.
+- **Setor, observação e ação preferencial mudados não pedem alteração**: o Eproc
+  não tem os dois primeiros, e a ação é vinculada ou desvinculada à parte.
+- **Cópia antes, ou nada.** Se a versão anterior não couber no armazenamento, não
+  se aplica. Também não se aplica se outra aba mudou o plano durante a comparação.
+- **Campos opcionais, sem versão nova do esquema**, como no D-23 e no D-46.
+- "Criar na unidade" (D-49) bloqueia o localizador por alterar: criá-lo deixaria
+  dois na unidade, o de nome antigo e o novo.
+
+**O que precisaria mudar para evoluir.**
+
+- Só a última aplicação de cada plano se desfaz, e desfazer perde o que veio depois.
+- Editar à mão uma regra já criada ainda não a marca como "alterar".
+- O app não sabe se outro plano usa o localizador a desativar; o item pede para
+  conferir.
+
+---
+
+## D-60 · Várias propostas para o mesmo plano
+
+**Decisão.** "Comparar com arquivos…" aceita vários de uma vez. As mudanças se
+juntam por peça: propostas iguais viram uma versão só, e as diferentes pedem
+escolha. Numa regra que todos alteram, escolhe-se campo a campo (como está hoje, a
+de cada pessoa ou "Juntar todas"); quando uma muda e outra retira, a versão inteira.
+
+**Por que.**
+
+- **Cada proposta contra a cópia de que partiu.** Comparar uma com a outra
+  mostraria como divergência o que só mudou entre os dois envios.
+- **Peça nova de mesmo nome é a mesma peça** (`domain/compararVarias.ts`). Duas
+  pessoas que criam "Verificar Paralisados" criaram ids diferentes, e aceitar as
+  duas poria dois localizadores iguais no plano. O que já existia nunca é
+  reconhecido pelo nome.
+- **"Juntar todas" só quando ninguém tirou nada.** Somar listas em que alguém
+  retirou um item o traria de volta sem avisar; nesse caso a opção não aparece.
+- **Nada vem escolhido**, e em lote o que tem mais de uma versão não é aceito.
+- **O que se contradiz não convive.** Aceitar a retirada de um localizador devolve
+  a "sem decisão" a regra de outra pessoa que o usa.
+- O nome de quem propôs sai do nome do arquivo e pode ser corrigido na tela.
+
+**O que precisaria mudar para evoluir.**
+
+- Localizador e transição com versões diferentes de entrada só se escolhem
+  inteiros.
+- Não há como escrever ali um valor que ninguém propôs; ajusta-se no plano depois.
+
+---
+
+## D-61 · A comparação fica guardada, e cada pessoa recebe resposta
+
+**Decisão.** Propostas, decisões e comentários ficam guardados por plano até
+"Encerrar comparação". Depois de aplicar, a janela segue aberta na "Devolutiva": um
+texto por pessoa, para copiar.
+
+**Por que.**
+
+- **Decidir propostas de cinco pessoas não cabe numa sentada**, e as propostas não
+  chegam no mesmo dia. Um arquivo novo se junta à comparação em andamento.
+- **A decisão leva a assinatura do que foi visto** (versões e campos). Se chega uma
+  versão diferente, ou o plano muda naquele ponto, a pessoa decide de novo. Outra
+  proposta igual a uma existente não derruba a decisão.
+- **A proposta guarda a cópia de que partiu.** O app mantém só as três últimas
+  cópias salvas (D-57), e a base sumiria no meio da comparação.
+- **O que foi aplicado sai da lista e fica em `aplicadas`**, com o destino da
+  proposta de cada um. Sem isso, a versão preterida voltaria como mudança nova.
+  Desfazer a aplicação (D-59) devolve os itens, com as decisões.
+- Texto, e não arquivo: vai por e-mail ou Teams, e quem recebe não precisa do app.
+
+**O que precisaria mudar para evoluir.**
+
+- A comparação guardada não vai na cópia do plano: fica neste navegador.
+- Duas abas na mesma comparação: vale a que guardar por último.
+- O comentário é um por mudança, igual para todos que a propuseram.
+
+---
+
 1. Atribuir ID sequencial (`D-N`).
 2. Estrutura: **Decisão** (1 frase) → **Por que** → **O que precisaria mudar para evoluir**.
 3. Mencionar `decisoes.md#D-N` no commit ou no comentário do código onde a decisão se manifesta, para o leitor futuro encontrar o porquê.
